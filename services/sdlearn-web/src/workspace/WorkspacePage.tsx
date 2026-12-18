@@ -22,6 +22,7 @@ import type { EdgePatch } from './CanvasEditor';
 import { Inspector } from './Inspector';
 import { JudgesPanel } from './JudgesPanel';
 import { MermaidPanel } from './MermaidPanel';
+import { createSaver } from './saver';
 
 interface WorkspaceData { session: PracticeSession; problem: ProblemDetail; runs: ChaosRun[]; evaluations: Evaluation[]; aiAvailable: boolean }
 
@@ -72,7 +73,6 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
 
   const latest = useRef({ nodes, edges, notes, mermaid, revision });
   latest.current = { nodes, edges, notes, mermaid, revision };
-  const saveChain = useRef<Promise<void>>(Promise.resolve());
 
   const currentDesign = useCallback((): Design => {
     const snapshot = latest.current;
@@ -84,23 +84,18 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
     setOverlay(null);
   }, []);
 
-  // Saves are chained so an older snapshot can never overwrite a newer one on the server.
-  const save = useCallback(() => {
-    saveChain.current = saveChain.current.then(async () => {
-      const target = latest.current.revision;
-      setSaving(true);
-      try {
-        await api.saveDesign(session.id, currentDesign());
-        setSavedRevision((value) => Math.max(value, target));
-        setSaveError(null);
-      } catch (error) {
-        setSaveError(error instanceof Error ? error.message : t.workspace.saveFailed);
-      } finally {
-        setSaving(false);
-      }
-    });
-    return saveChain.current;
-  }, [currentDesign, session.id, t]);
+  const [saver] = useState(() => createSaver({
+    revision: () => latest.current.revision,
+    persist: () => api.saveDesign(session.id, currentDesign()),
+    onStart: () => setSaving(true),
+    onSaved: (value) => { setSavedRevision(value); setSaveError(null); },
+    onError: (error) => setSaveError(error instanceof Error ? error.message : t.workspace.saveFailed),
+    onSettled: () => setSaving(false),
+  }));
+  const { save, flush } = saver;
+
+  // Leaving through an in-app link cancels the autosave timer and does not fire beforeunload.
+  useEffect(() => () => { void flush(); }, [flush]);
 
   const dirty = revision !== savedRevision;
   useEffect(() => {
@@ -123,11 +118,6 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [save]);
-
-  const flush = useCallback(async () => {
-    if (latest.current.revision !== savedRevision) await save();
-    else await saveChain.current;
-  }, [save, savedRevision]);
 
   const onNodesChange = useCallback((changes: NodeChange<FlowNode>[]) => {
     setNodes((current) => applyNodeChanges(changes, current));
@@ -247,7 +237,7 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
     }
     setChaosRunning(true);
     try {
-      await flush();
+      if (!await flush()) throw new Error(t.workspace.notSaved);
       const run = await api.runChaos(session.id, request);
       setRuns((current) => [run, ...current]);
     } catch (error) {
@@ -261,8 +251,7 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      await flush();
-      if (saveError) throw new Error(t.workspace.notSaved);
+      if (!await flush()) throw new Error(t.workspace.notSaved);
       const evaluation = await api.requestEvaluation(session.id);
       navigate(`/evaluations/${evaluation.id}`);
     } catch (error) {

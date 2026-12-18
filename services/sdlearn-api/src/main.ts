@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
+import { requestGuard } from './common/request-guard';
 import { AppExceptionFilter } from './errors/app-exception.filter';
 import { loadConfig } from './config/app-config';
 
@@ -12,9 +13,9 @@ async function bootstrap(): Promise<void> {
   if (envFile) process.loadEnvFile(envFile);
   const config = loadConfig();
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  app.use(requestGuard(config));
   app.useBodyParser('json', { limit: '2mb' });
   app.setGlobalPrefix('api');
-  app.enableCors({ origin: true });
   app.useGlobalFilters(new AppExceptionFilter());
   app.enableShutdownHooks();
 
@@ -28,7 +29,7 @@ async function bootstrap(): Promise<void> {
     });
   }
 
-  await app.listen(config.port, '0.0.0.0');
+  await app.listen(config.port, config.host);
 }
 
 void bootstrap();

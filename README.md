@@ -32,6 +32,10 @@ Requirements: Node.js 24+, npm, and Docker (for PostgreSQL).
 
 The Vite dev server proxies `/api` to `http://localhost:3000`. Tables are created on API start-up; the database must be UTF-8 (the Compose image is). `GET /api/health` reports API, database and judge status.
 
+### Network access
+
+The API has no authentication, so in Development the API and the Vite server only listen on this machine. To reach them from another device, on a network you trust, set `HOST=0.0.0.0` and `ALLOWED_HOSTS` for the API and run the web app with `-- --host`. A saved API key is discarded when the provider's address changes, and environment keys are only sent to the environment or default address.
+
 ### Offline mode (no API, no database)
 
 `npm run dev:offline` runs the whole app in the browser: sessions are stored in `localStorage`, and the canvas, Mermaid, Chaos Lab and pre-check work exactly as with the API. AI judges are unavailable in this mode.

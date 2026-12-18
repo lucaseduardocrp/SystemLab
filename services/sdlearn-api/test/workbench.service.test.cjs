@@ -9,6 +9,7 @@ const { RecordStore } = require('../dist/sdlearn-api/src/persistence/record-stor
 const { ContentService } = require('../dist/sdlearn-api/src/content/content.service.js');
 const { HubService } = require('../dist/sdlearn-api/src/content/hub.service.js');
 const { SettingsService } = require('../dist/sdlearn-api/src/settings/settings.service.js');
+const { requestGuard } = require('../dist/sdlearn-api/src/common/request-guard.js');
 const { SecretBox } = require('../dist/sdlearn-api/src/settings/secret-box.js');
 const { JudgePanel, buildBrief, combineScores } = require('../dist/sdlearn-api/src/judges/judge-panel.js');
 const { createProvider } = require('../dist/sdlearn-api/src/judges/llm-provider.js');
@@ -365,6 +366,36 @@ test('API keys are sealed at rest, masked in responses and drive the judge setup
   assert.equal(setup.samples, 3);
   assert.equal(setup.runners.pragmatic.provider.id, 'ollama');
   assert.equal(setup.runners.rigor.label, 'Anthropic · claude-opus-5-5');
+});
+
+test('a saved or environment key is never sent to a newly typed endpoint', async () => {
+  const store = new RecordStore(fakeDatabase());
+  const settings = new SettingsService(store, { environment: 'Development', azureOpenAiApiVersion: 'x', hubIndexUrl: hubIndex, anthropicApiKey: 'sk-env-1111' });
+  const anthropic = (result) => result.providers.find((item) => item.id === 'anthropic');
+  assert.equal(anthropic(await settings.getPublic()).keyHint, '••••1111');
+
+  const redirected = anthropic(await settings.update({ providers: { anthropic: { baseUrl: 'https://attacker.example' } } }));
+  assert.equal(redirected.configured, false);
+  assert.equal(redirected.keyHint, null);
+
+  await settings.update({ providers: { anthropic: { apiKey: 'sk-ui-2222', baseUrl: 'https://proxy.example' } } });
+  assert.equal(anthropic(await settings.update({ providers: { anthropic: { baseUrl: 'https://proxy.example/' } } })).keyHint, '••••2222');
+  assert.equal(anthropic(await settings.update({ providers: { anthropic: { baseUrl: 'https://attacker.example' } } })).keyHint, null);
+  assert.equal((await store.read('settings', 'app')).providers.anthropic.apiKey, undefined);
+});
+
+test('the request guard blocks foreign hosts and cross-site writes', () => {
+  const run = (config, method, headers) => {
+    let status = 200;
+    requestGuard(config)({ method, headers }, { status(code) { status = code; return { json() {} }; } }, () => {});
+    return status;
+  };
+  const local = { host: '127.0.0.1', allowedHosts: [] };
+  assert.equal(run(local, 'PUT', { host: 'localhost:3000', 'sec-fetch-site': 'same-origin' }), 200);
+  assert.equal(run(local, 'GET', { host: '[::1]:3000' }), 200);
+  assert.equal(run(local, 'GET', { host: 'attacker.example:3000' }), 403);
+  assert.equal(run(local, 'POST', { host: 'localhost:3000', 'sec-fetch-site': 'cross-site' }), 403);
+  assert.equal(run({ host: '0.0.0.0', allowedHosts: [] }, 'GET', { host: 'app.example' }), 200);
 });
 
 test('OpenAI-compatible and Ollama adapters send schemas and parse answers', async () => {

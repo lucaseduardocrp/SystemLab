@@ -42,12 +42,15 @@ export class SettingsService {
     for (const [id, patch] of Object.entries(input.providers ?? {}) as [ProviderId, NonNullable<SettingsUpdate['providers']>[ProviderId]][]) {
       if (!patch) continue;
       const current: StoredProvider = { ...stored.providers[id] };
+      const previousUrl = this.effectiveBaseUrl(id, current.baseUrl);
       if (patch.apiKey === null) delete current.apiKey;
       else if (typeof patch.apiKey === 'string' && patch.apiKey.trim()) current.apiKey = this.box.seal(patch.apiKey.trim());
       for (const field of ['baseUrl', 'deployment'] as const) {
         if (patch[field] === null || patch[field] === '') delete current[field];
         else if (typeof patch[field] === 'string') current[field] = patch[field]!.trim().replace(/\/+$/, '');
       }
+      // A saved key belongs to the endpoint it was typed for: a new address needs the key again.
+      if (this.effectiveBaseUrl(id, current.baseUrl) !== previousUrl && !patch.apiKey?.trim()) delete current.apiKey;
       if (id === 'ollama') current.enabled = true;
       stored.providers[id] = current;
     }
@@ -83,7 +86,7 @@ export class SettingsService {
 
   private credentials(id: ProviderId, stored: StoredSettings): ProviderCredentials | null {
     const saved = stored.providers[id] ?? {};
-    const apiKey = (saved.apiKey ? this.box.open(saved.apiKey) : null) ?? this.envKey(id);
+    const apiKey = (saved.apiKey ? this.box.open(saved.apiKey) : null) ?? this.envKeyFor(id, saved);
     const baseUrl = saved.baseUrl ?? this.envBaseUrl(id);
     const deployment = saved.deployment ?? (id === 'azure-openai' ? this.config.azureOpenAiDeployment : undefined);
     if (id === 'ollama') return saved.enabled || this.config.ollamaBaseUrl ? { baseUrl } : null;
@@ -101,7 +104,7 @@ export class SettingsService {
     const saved = stored.providers[id] ?? {};
     const configured = this.credentials(id, stored) !== null;
     const savedKey = saved.apiKey ? this.box.open(saved.apiKey) : null;
-    const key = savedKey ?? this.envKey(id);
+    const key = savedKey ?? this.envKeyFor(id, saved);
     const fromSettings = Boolean(savedKey || saved.baseUrl || saved.deployment || saved.enabled);
     return {
       id, label: providerLabels[id], configured, needsKey: NEEDS_KEY[id],
@@ -130,6 +133,15 @@ export class SettingsService {
       xai: this.config.xaiApiKey, ollama: undefined, 'azure-openai': this.config.azureOpenAiApiKey,
     };
     return keys[id] ?? null;
+  }
+
+  /** Environment keys are only sent to the environment (or default) endpoint, never to one typed in the UI. */
+  private envKeyFor(id: ProviderId, saved: StoredProvider): string | null {
+    return this.effectiveBaseUrl(id, saved.baseUrl) === this.effectiveBaseUrl(id, undefined) ? this.envKey(id) : null;
+  }
+
+  private effectiveBaseUrl(id: ProviderId, savedUrl: string | undefined): string {
+    return (savedUrl ?? this.envBaseUrl(id) ?? defaultBaseUrls[id] ?? '').replace(/\/+$/, '');
   }
 
   private envBaseUrl(id: ProviderId): string | undefined {

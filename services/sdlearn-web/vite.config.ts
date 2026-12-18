@@ -14,8 +14,6 @@ export default defineConfig(({ mode }) => {
       chunkSizeWarningLimit: 1500,
     },
     server: {
-      host: true,
-      allowedHosts: true,
       strictPort: false,
       port: 5173,
       proxy: {

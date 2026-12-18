@@ -5,6 +5,8 @@ const optionalUrl = z.preprocess((value) => value === '' ? undefined : value, z.
 const optionalSetting = z.preprocess((value) => value === '' ? undefined : value, z.string().optional());
 const environmentSchema = z.object({
   APP_ENV: z.string().default('Production'),
+  HOST: optionalSetting,
+  ALLOWED_HOSTS: optionalSetting,
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: optionalSetting,
   PGHOST: optionalSetting,
@@ -29,6 +31,10 @@ const environmentSchema = z.object({
 export interface AppConfig {
   environment: string;
   port: number;
+  /** Interface the API listens on. */
+  host: string;
+  /** Extra Host header names accepted, lowercase. */
+  allowedHosts: string[];
   databaseUrl?: string;
   databaseHost?: string;
   databaseName?: string;
@@ -67,6 +73,8 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
   return {
     environment: values.APP_ENV,
     port: values.PORT,
+    host: values.HOST ?? (values.APP_ENV === 'Development' ? '127.0.0.1' : '0.0.0.0'),
+    allowedHosts: (values.ALLOWED_HOSTS ?? '').split(',').map((item) => item.trim().toLowerCase()).filter(Boolean),
     databaseUrl: values.DATABASE_URL,
     databaseHost: values.PGHOST,
     databaseName: values.PGDATABASE,
