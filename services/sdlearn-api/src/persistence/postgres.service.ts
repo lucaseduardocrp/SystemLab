@@ -1,22 +1,20 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { Pool, type PoolClient, type QueryResult, type QueryResultRow } from 'pg';
 import { APP_CONFIG, type AppConfig } from '../config/app-config';
-import { createDatabaseProvider } from './database-provider';
+import { openDatabase, type Database } from './database-provider';
 
 @Injectable()
 export class PostgresService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(PostgresService.name);
-  private readonly pool: Pool;
+  private db!: Database;
 
-  constructor(@Inject(APP_CONFIG) config: AppConfig) {
-    this.pool = createDatabaseProvider(config).createPool();
-  }
+  constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
 
-  query<Row extends QueryResultRow = QueryResultRow>(text: string, values: readonly unknown[] = []): Promise<QueryResult<Row>> {
-    return this.pool.query<Row>({ text, values: [...values] as never[] });
+  async query<Row = Record<string, unknown>>(text: string, values: readonly unknown[] = []): Promise<{ rows: Row[] }> {
+    return await this.db.query(text, [...values]) as { rows: Row[] };
   }
 
   async onModuleInit(): Promise<void> {
+    this.db = await openDatabase(this.config);
     await this.query(`
       CREATE TABLE IF NOT EXISTS sdlearn_records (
         kind text NOT NULL,
@@ -33,24 +31,9 @@ export class PostgresService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  async transaction<T>(operation: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      const result = await operation(client);
-      await client.query('COMMIT');
-      return result;
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
-    }
-  }
-
   async healthCheck(): Promise<boolean> {
     try {
-      await this.pool.query('SELECT 1');
+      await this.query('SELECT 1');
       return true;
     } catch {
       return false;
@@ -58,6 +41,6 @@ export class PostgresService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
-    await this.pool.end();
+    await this.db.close();
   }
 }

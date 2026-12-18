@@ -20,6 +20,18 @@
 - `services/sdlearn-web` — React + Vite frontend.
 - `hub/` — community content packs and the published hub index (`hub/dist`).
 
+## Desktop app
+
+The desktop app runs everything by itself: the API, the web app and an embedded PostgreSQL ([PGlite](https://pglite.dev)). No Docker, database server or `.env` is needed.
+
+```
+npm install
+npm run desktop        # build and run
+npm run desktop:dist   # Windows installer in services/sdlearn-desktop/release
+```
+
+Data lives in the app's user folder (`%APPDATA%\Archon SD Lab` on Windows). Saved API keys are encrypted with a key protected by your Windows account. The API only listens on `127.0.0.1` and requires a token that only the app window has. The hub content is the copy bundled with the app. To move to a PostgreSQL server later, the API uses the same table and SQL with `DATABASE_URL`; the data itself has to be copied over.
+
 ## Local development
 
 Requirements: Node.js 24+, npm, and Docker (for PostgreSQL).

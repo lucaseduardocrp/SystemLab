@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
 const { WorkbenchService } = require('../dist/sdlearn-api/src/workbench.service.js');
+const { PostgresService } = require('../dist/sdlearn-api/src/persistence/postgres.service.js');
 const { RecordStore } = require('../dist/sdlearn-api/src/persistence/record-store.js');
 const { ContentService } = require('../dist/sdlearn-api/src/content/content.service.js');
 const { HubService } = require('../dist/sdlearn-api/src/content/hub.service.js');
@@ -385,17 +386,47 @@ test('a saved or environment key is never sent to a newly typed endpoint', async
 });
 
 test('the request guard blocks foreign hosts and cross-site writes', () => {
-  const run = (config, method, headers) => {
+  const run = (config, method, headers, path = '/api') => {
     let status = 200;
-    requestGuard(config)({ method, headers }, { status(code) { status = code; return { json() {} }; } }, () => {});
+    requestGuard(config)({ method, headers, path }, { status(code) { status = code; return { json() {} }; } }, () => {});
     return status;
   };
   const local = { host: '127.0.0.1', allowedHosts: [] };
   assert.equal(run(local, 'PUT', { host: 'localhost:3000', 'sec-fetch-site': 'same-origin' }), 200);
+  const desktop = { ...local, apiToken: 'secret' };
+  assert.equal(run(desktop, 'GET', { host: '127.0.0.1' }, '/api/settings'), 403);
+  assert.equal(run(desktop, 'GET', { host: '127.0.0.1', 'x-api-token': 'secret' }, '/api/settings'), 200);
+  assert.equal(run(desktop, 'GET', { host: '127.0.0.1' }, '/sessions'), 200);
   assert.equal(run(local, 'GET', { host: '[::1]:3000' }), 200);
   assert.equal(run(local, 'GET', { host: 'attacker.example:3000' }), 403);
   assert.equal(run(local, 'POST', { host: 'localhost:3000', 'sec-fetch-site': 'cross-site' }), 403);
   assert.equal(run({ host: '0.0.0.0', allowedHosts: [] }, 'GET', { host: 'app.example' }), 200);
+});
+
+test('the embedded PostgreSQL stores records and keeps them across restarts', async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'sdlearn-db-'));
+  const open = async () => {
+    const db = new PostgresService({ databaseDir: directory, environment: 'Development' });
+    await db.onModuleInit();
+    return { db, store: new RecordStore(db) };
+  };
+  try {
+    const first = await open();
+    await first.store.write('session', 's1', { id: 's1', title: 'Ação "x"' });
+    await first.store.write('evaluation', 'e1', { sessionId: 's1' });
+    await first.store.write('session', 's2', { id: 's2' });
+    await first.db.onModuleDestroy();
+
+    const second = await open();
+    assert.deepEqual(await second.store.read('session', 's1'), { id: 's1', title: 'Ação "x"' });
+    assert.equal(await second.db.healthCheck(), true);
+    await second.store.removeSession('s1');
+    assert.deepEqual(await second.store.list('session'), [{ id: 's2' }]);
+    assert.deepEqual(await second.store.list('evaluation'), []);
+    await second.db.onModuleDestroy();
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test('OpenAI-compatible and Ollama adapters send schemas and parse answers', async () => {

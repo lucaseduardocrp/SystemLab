@@ -9,6 +9,8 @@ const environmentSchema = z.object({
   ALLOWED_HOSTS: optionalSetting,
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: optionalSetting,
+  DATABASE_DIR: optionalSetting,
+  API_TOKEN: optionalSetting,
   PGHOST: optionalSetting,
   PGDATABASE: optionalSetting,
   PGUSER: optionalSetting,
@@ -36,6 +38,10 @@ export interface AppConfig {
   /** Extra Host header names accepted, lowercase. */
   allowedHosts: string[];
   databaseUrl?: string;
+  /** Folder of the embedded PostgreSQL (desktop app). Takes precedence over the server settings. */
+  databaseDir?: string;
+  /** When set, every API request must send it in the x-api-token header. */
+  apiToken?: string;
   databaseHost?: string;
   databaseName?: string;
   databaseUser?: string;
@@ -65,10 +71,12 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
     throw new Error(`Invalid application configuration: ${parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')}`);
   }
   const values = parsed.data;
-  if (values.APP_ENV === 'Development') {
-    if (!values.DATABASE_URL) throw new Error('DATABASE_URL is required in Development.');
-  } else if (!values.PGHOST || !values.PGDATABASE || !values.PGUSER) {
-    throw new Error('PGHOST, PGDATABASE, and PGUSER are required outside Development.');
+  if (!values.DATABASE_DIR) {
+    if (values.APP_ENV === 'Development') {
+      if (!values.DATABASE_URL) throw new Error('DATABASE_URL or DATABASE_DIR is required in Development.');
+    } else if (!values.PGHOST || !values.PGDATABASE || !values.PGUSER) {
+      throw new Error('PGHOST, PGDATABASE, and PGUSER are required outside Development.');
+    }
   }
   return {
     environment: values.APP_ENV,
@@ -76,6 +84,8 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
     host: values.HOST ?? (values.APP_ENV === 'Development' ? '127.0.0.1' : '0.0.0.0'),
     allowedHosts: (values.ALLOWED_HOSTS ?? '').split(',').map((item) => item.trim().toLowerCase()).filter(Boolean),
     databaseUrl: values.DATABASE_URL,
+    databaseDir: values.DATABASE_DIR,
+    apiToken: values.API_TOKEN,
     databaseHost: values.PGHOST,
     databaseName: values.PGDATABASE,
     databaseUser: values.PGUSER,
