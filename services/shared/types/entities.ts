@@ -305,7 +305,7 @@ export type PackProblem = Omit<Problem, 'number' | 'source'>;
 export type PackArticle = Omit<Article, 'source'>;
 
 export interface PackBundle {
-  format: 'archon-pack@1';
+  format: 'systemlab-pack@1';
   manifest: PackManifest;
   problems: PackProblem[];
   articles: PackArticle[];
@@ -321,7 +321,7 @@ export interface HubPackEntry extends PackManifest {
 }
 
 export interface HubIndex {
-  format: 'archon-hub@1';
+  format: 'systemlab-hub@1';
   name: string;
   updatedAt: string;
   packs: HubPackEntry[];

@@ -1,6 +1,6 @@
-# Archon Community Hub
+# SystemLab Community Hub
 
-Content packs add system design challenges and learning articles to Archon. A pack is plain Markdown and YAML, with no code. Users browse the hub from the **Hub** page and click **Baixar** to install a pack; its problems appear in the library and its articles in **Aprender**.
+Content packs add system design challenges and learning articles to SystemLab. A pack is plain Markdown and YAML, with no code. Users browse the hub from the **Hub** page and click **Baixar** to install a pack; its problems appear in the library and its articles in **Aprender**.
 
 ## Layout
 

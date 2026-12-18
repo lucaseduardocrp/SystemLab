@@ -48,7 +48,7 @@ export function buildPack(files: SourceFile[]): PackBundle {
   }
   if (issues.length) throw new PackBuildError(issues);
 
-  const result = packBundleSchema.safeParse({ format: 'archon-pack@1', manifest, problems, articles });
+  const result = packBundleSchema.safeParse({ format: 'systemlab-pack@1', manifest, problems, articles });
   if (!result.success) {
     const labelled = formatZodIssues(result.error).map((issue) => issue
       .replace(/^problems\.(\d+)/, (_match, index: string) => `problems/${String((problems[Number(index)] as { id?: string }).id)}.md`)

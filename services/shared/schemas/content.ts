@@ -61,7 +61,7 @@ export const packManifestSchema = z.object({
 }).strict();
 
 export const packBundleSchema = z.object({
-  format: z.literal('archon-pack@1'),
+  format: z.literal('systemlab-pack@1'),
   manifest: packManifestSchema,
   problems: z.array(packProblemSchema).max(50),
   articles: z.array(packArticleSchema).max(100),
@@ -74,7 +74,7 @@ export const packBundleSchema = z.object({
 });
 
 export const hubIndexSchema = z.object({
-  format: z.literal('archon-hub@1'),
+  format: z.literal('systemlab-hub@1'),
   name: text(80),
   updatedAt: z.string(),
   packs: z.array(packManifestSchema.extend({

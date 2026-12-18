@@ -1,0 +1,33 @@
+{
+  "name": "systemlab-desktop",
+  "productName": "SystemLab",
+  "description": "SystemLab as a self-contained desktop app",
+  "author": "Lucas Carvalho",
+  "private": true,
+  "version": "1.0.0",
+  "main": "src/main.cjs",
+  "scripts": {
+    "bundle": "node scripts/bundle.cjs",
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.3"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  },
+  "build": {
+    "appId": "dev.systemlab.app",
+    "productName": "SystemLab",
+    "electronVersion": "45.8.2",
+    "npmRebuild": false,
+    "directories": { "output": "release" },
+    "files": ["src/**", "app/**", "package.json"],
+    "asarUnpack": ["**/node_modules/@electric-sql/pglite/**"],
+    "win": { "target": "nsis" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}

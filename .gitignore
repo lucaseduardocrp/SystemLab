@@ -2,7 +2,7 @@ node_modules/
 dist/
 coverage/
 release/
-services/sdlearn-desktop/app/
+services/systemlab-desktop/app/
 .env
 .env.*
 !.env.example

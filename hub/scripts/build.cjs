@@ -73,7 +73,7 @@ fs.rmSync(path.join(distDir, 'packs'), { recursive: true, force: true });
 fs.mkdirSync(path.join(distDir, 'packs'), { recursive: true });
 for (const entry of entries) fs.writeFileSync(path.join(distDir, entry.bundle), entry.json);
 const index = {
-  format: 'archon-hub@1',
+  format: 'systemlab-hub@1',
   name: hubMeta.name,
   updatedAt: new Date().toISOString(),
   packs: entries.map(({ json, ...entry }) => entry),

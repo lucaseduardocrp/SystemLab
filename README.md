@@ -1,4 +1,4 @@
-# Archon /sd-lab
+# SystemLab
 
 **Desenhe. Quebre. Seja julgado.** A system design practice arena: pick a real interview problem, build the architecture on a drag-and-drop canvas (or in Mermaid), inject failures with the Chaos Lab, and get scored 0–100 by two AI judges who assess independently, debate, and reach a consensus verdict (pass / borderline / fail) with detailed feedback.
 
@@ -16,8 +16,8 @@
 ## Layout
 
 - `services/shared` — types, validation, problem/article/component catalogs, grading keys, the pack builder and the engines (chaos simulation, Mermaid ⇄ canvas, rubric). Used by both API and web.
-- `services/sdlearn-api` — NestJS API, PostgreSQL persistence, judge panel and LLM providers.
-- `services/sdlearn-web` — React + Vite frontend.
+- `services/systemlab-api` — NestJS API, PostgreSQL persistence, judge panel and LLM providers.
+- `services/systemlab-web` — React + Vite frontend.
 - `hub/` — community content packs and the published hub index (`hub/dist`).
 
 ## Desktop app
@@ -27,10 +27,10 @@ The desktop app runs everything by itself: the API, the web app and an embedded 
 ```
 npm install
 npm run desktop        # build and run
-npm run desktop:dist   # Windows installer in services/sdlearn-desktop/release
+npm run desktop:dist   # Windows installer in services/systemlab-desktop/release
 ```
 
-Data lives in the app's user folder (`%APPDATA%\Archon SD Lab` on Windows). Saved API keys are encrypted with a key protected by your Windows account. The API only listens on `127.0.0.1` and requires a token that only the app window has. The hub content is the copy bundled with the app. To move to a PostgreSQL server later, the API uses the same table and SQL with `DATABASE_URL`; the data itself has to be copied over.
+Data lives in the app's user folder (`%APPDATA%\SystemLab` on Windows). Saved API keys are encrypted with a key protected by your Windows account. The API only listens on `127.0.0.1` and requires a token that only the app window has. The hub content is the copy bundled with the app. To move to a PostgreSQL server later, the API uses the same table and SQL with `DATABASE_URL`; the data itself has to be copied over.
 
 ## Local development
 
@@ -54,7 +54,7 @@ The API has no authentication, so in Development the API and the Vite server onl
 
 ### Production build
 
-`npm run build` builds shared, API and web. `npm run start:api` serves the API and, when `services/sdlearn-web/dist` exists (or `WEB_DIST_DIR` is set), the built web app from the same process.
+`npm run build` builds shared, API and web. `npm run start:api` serves the API and, when `services/systemlab-web/dist` exists (or `WEB_DIST_DIR` is set), the built web app from the same process.
 
 ## AI judges
 

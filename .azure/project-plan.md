@@ -9,7 +9,7 @@
 
 ## 1. Project Overview
 
-**Goal**: Build SDLearn, a full-featured system-design practice application with an open problem library, unlimited practice sessions, architecture and Mermaid editing, configurable chaos simulations, and independent two-judge AI evaluations. Provider integrations remain optional, all learning features stay unlocked, and billing information is transparent. Every module is independently testable.
+**Goal**: Build SystemLab, a full-featured system-design practice application with an open problem library, unlimited practice sessions, architecture and Mermaid editing, configurable chaos simulations, and independent two-judge AI evaluations. Provider integrations remain optional, all learning features stay unlocked, and billing information is transparent. Every module is independently testable.
 
 **App Type**: SPA + API
 
@@ -59,7 +59,7 @@ The frontend consumes typed API contracts and provides a complete problem-to-pra
 | Azure Service | Role in App | Environment Variable | Default Value (Local) | Classification |
 |---------------|------------|---------------------|----------------------|----------------|
 | Azure Container Apps | Host the React web app and NestJS API as independently deployable services | `PORT`, `API_BASE_URL` | `5173`, `http://localhost:3000` | Essential |
-| PostgreSQL | Persist problems, practice sessions, architecture submissions, simulation configurations, and evaluation records | `DATABASE_URL` | `postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/sdlearn` | Essential |
+| PostgreSQL | Persist problems, practice sessions, architecture submissions, simulation configurations, and evaluation records | `DATABASE_URL` | `postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/systemlab` | Essential |
 | Azure OpenAI | Optional AI judge provider; provider adapters can be configured for other vendors | `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` | Unset; use an explicitly labelled demo/unavailable evaluation path | Enhancement |
 
 ---
@@ -97,7 +97,7 @@ The Docker Desktop CLI and Compose are present, but the Docker engine did not re
 
 | Token | Hex | Usage |
 |-------|-----|-------|
-| `primary` | `#8B5CF6` | SDLearn violet for selected navigation, primary actions, and focused editor controls |
+| `primary` | `#8B5CF6` | SystemLab violet for selected navigation, primary actions, and focused editor controls |
 | `accent` | `#A3E635` | Lime signal for healthy systems, simulation readiness, and positive progress |
 | `surface` | `#171923` | Main workbench background behind library, session, and evaluation views |
 | `text` | `#F4F4F5` | High-contrast interface text and problem content |
@@ -166,7 +166,7 @@ Evaluations — judge result:
 ## 7. Project Structure
 
 ```text
-sdlearn/
+systemlab/
 ├── .azure/
 │   └── project-plan.md
 ├── .env.example
@@ -174,7 +174,7 @@ sdlearn/
 ├── package.json
 ├── docker-compose.yml
 ├── services/
-│   ├── sdlearn-api/
+│   ├── systemlab-api/
 │   │   ├── package.json
 │   │   ├── nest-cli.json
 │   │   ├── src/
@@ -189,7 +189,7 @@ sdlearn/
 │   │   │   ├── persistence/
 │   │   │   └── common/
 │   │   └── test/
-│   ├── sdlearn-web/
+│   ├── systemlab-web/
 │   │   ├── package.json
 │   │   ├── vite.config.ts
 │   │   └── src/
