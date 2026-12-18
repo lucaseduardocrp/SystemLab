@@ -9,6 +9,7 @@
   "scripts": {
     "bundle": "node scripts/bundle.cjs",
     "start": "electron .",
+    "test": "node --test \"test/*.test.cjs\"",
     "dev:live": "node scripts/dev.cjs",
     "dist": "electron-builder --win"
   },
@@ -27,6 +28,7 @@
     "npmRebuild": false,
     "directories": { "output": "release" },
     "files": ["src/**", "app/**", "package.json"],
+    "extraResources": [{ "from": "voice", "to": "voice", "filter": ["install.ps1", "voice.py", "requirements.txt"] }],
     "asarUnpack": ["**/node_modules/@electric-sql/pglite/**"],
     "win": { "target": "nsis" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }

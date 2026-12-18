@@ -1,11 +1,14 @@
-const { app, BrowserWindow, dialog, Menu, safeStorage, session, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session, shell } = require('electron');
 const { randomBytes } = require('node:crypto');
 const { existsSync, readFileSync, writeFileSync } = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
+const { createVoice } = require('./voice.cjs');
 
 // A stable port keeps the web origin, and so the preferences in localStorage, the same between launches.
 const PREFERRED_PORT = 47615;
+const PREFERRED_TTS_PORT = 47616;
+const PREFERRED_STT_PORT = 47617;
 const bundle = path.join(__dirname, '../app');
 // Set by scripts/dev.cjs: the web app comes from Vite and the API from its compiled output, with separate data.
 const devUrl = app.isPackaged ? undefined : process.env.DEV_SERVER_URL;
@@ -13,6 +16,7 @@ if (devUrl) app.setPath('userData', path.join(app.getPath('appData'), 'SystemLab
 
 let server = null;
 let window = null;
+let voice = null;
 
 function freePort(port) {
   return new Promise((resolve, reject) => {
@@ -35,6 +39,60 @@ function secretsKey() {
   return key;
 }
 
+/** The voice services of the interview: installed in their own folder, running only while the app does. */
+async function prepareVoice() {
+  const ttsPort = await freePort(PREFERRED_TTS_PORT);
+  const sttPort = await freePort(PREFERRED_STT_PORT);
+  Object.assign(process.env, { VOICE_TTS_URL: `http://127.0.0.1:${ttsPort}`, VOICE_STT_URL: `http://127.0.0.1:${sttPort}` });
+  const local = process.env.LOCALAPPDATA || app.getPath('userData');
+  voice = createVoice({
+    defaultDir: path.join(local, 'SystemLab-voice'),
+    // Shared by the installed app, the development one and `npm run voice`.
+    configFile: path.join(app.getPath('appData'), 'SystemLab', 'voice-folder.json'),
+    chooseDir: async (current) => {
+      const pt = app.getLocale().toLowerCase().startsWith('pt');
+      const { filePaths } = await dialog.showOpenDialog(window, {
+        title: pt ? 'Onde instalar a voz (cerca de 10 GB livres com placa NVIDIA, 5 GB sem ela)' : 'Where to install the voice (about 10 GB free with an NVIDIA card, 5 GB without)',
+        defaultPath: path.dirname(current), properties: ['openDirectory', 'createDirectory'],
+      });
+      return filePaths[0] ?? null;
+    },
+    stateDir: app.getPath('userData'),
+    // PowerShell and Python cannot read inside the app archive, so the packaged scripts sit beside it.
+    scriptsDir: app.isPackaged ? path.join(process.resourcesPath, 'voice') : path.join(__dirname, '../voice'),
+    ttsPort, sttPort,
+  });
+}
+
+/** Asked once: the download is large, so it only happens with the person's agreement. */
+async function offerVoice() {
+  const asked = path.join(app.getPath('userData'), 'voice-offered');
+  const { supported, state } = voice.status();
+  if (!supported || state !== 'absent' || existsSync(asked)) return;
+  const pt = app.getLocale().toLowerCase().startsWith('pt');
+  const { response } = await dialog.showMessageBox(window, {
+    type: 'question', defaultId: 0, cancelId: 1,
+    buttons: pt ? ['Instalar agora', 'Agora não'] : ['Install now', 'Not now'],
+    message: pt ? 'Instalar a voz da entrevista?' : 'Install the interview voice?',
+    detail: pt
+      ? 'Para o entrevistador ouvir e falar neste computador, são baixados alguns GB, uma única vez (reserve 5 GB livres, ou 10 GB com placa NVIDIA). Depois o SystemLab liga a voz sozinho. Também dá para instalar em Configurações.'
+      : 'So the interviewer can listen and speak on this computer, a few GB are downloaded once (keep 5 GB free, or 10 GB with an NVIDIA card). Afterwards SystemLab turns the voice on by itself. You can also install it in Settings.',
+  });
+  writeFileSync(asked, '');
+  if (response === 0) await voice.install();
+}
+
+function registerVoiceIpc(origin) {
+  for (const action of ['status', 'install', 'start']) {
+    ipcMain.handle(`voice:${action}`, (event) => {
+      if (new URL(event.senderFrame.url).origin !== origin) throw new Error('Untrusted sender.');
+      // Installing and starting take minutes: the page follows them through the status.
+      if (action !== 'status') void voice[action]();
+      return voice.status();
+    });
+  }
+}
+
 async function start() {
   const port = devUrl ? Number(process.env.DEV_API_PORT) : await freePort(PREFERRED_PORT);
   const origin = new URL(devUrl ?? `http://127.0.0.1:${port}`).origin;
@@ -52,6 +110,8 @@ async function start() {
   const key = secretsKey();
   if (key) process.env.SECRETS_KEY = key;
 
+  await prepareVoice();
+
   const serverFile = devUrl ? path.join(__dirname, '../../systemlab-api/dist/systemlab-api/src/server.js') : path.join(bundle, 'server.cjs');
   server = await require(serverFile).startServer();
 
@@ -59,7 +119,13 @@ async function start() {
     callback({ requestHeaders: { ...details.requestHeaders, 'x-api-token': token } });
   });
 
-  window = new BrowserWindow({ width: 1440, height: 900, minWidth: 900, minHeight: 600, backgroundColor: '#0b0a14', show: false });
+  registerVoiceIpc(origin);
+  void voice.start();
+
+  window = new BrowserWindow({
+    width: 1440, height: 900, minWidth: 900, minHeight: 600, backgroundColor: '#0b0a14', show: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs') },
+  });
   window.once('ready-to-show', () => window.show());
 
   // Links to other sites open in the system browser; the app window never leaves the local server.
@@ -79,6 +145,7 @@ async function start() {
   });
 
   await window.loadURL(origin);
+  if (!devUrl) await offerVoice();
 }
 
 // scripts/dev.cjs restarts the app through this message; destroying the window skips the unsaved-changes prompt.
@@ -103,7 +170,7 @@ if (!app.requestSingleInstanceLock()) {
     event.preventDefault();
     const closing = server;
     server = null;
-    closing.close().catch(() => undefined).finally(() => app.quit());
+    Promise.allSettled([closing.close(), voice?.stop()]).finally(() => app.quit());
   });
   app.whenReady().then(() => {
     if (app.isPackaged) Menu.setApplicationMenu(null);

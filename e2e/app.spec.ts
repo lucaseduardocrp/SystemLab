@@ -55,3 +55,16 @@ test('offline mode: practice works and the interview explains it needs a model',
   await page.goto(`http://127.0.0.1:${PORTS.offline}/skills`);
   await expect(page.getByTestId('skill-panel')).toContainText('0 of 24');
 });
+
+test('the desktop app installs the voice from the settings', async ({ page }) => {
+  await page.addInitScript(() => {
+    let state = 'absent';
+    const status = () => Promise.resolve({ supported: true, state, dir: 'C:/voice' });
+    Object.assign(window, { systemlabDesktop: { voice: { status, start: status, install: () => { state = 'ready'; return status(); } } } });
+  });
+  await page.goto('/settings');
+  const panel = page.getByTestId('desktop-voice');
+  await expect(panel.getByRole('status')).toContainText('Not installed');
+  await panel.getByRole('button', { name: 'Install the voice' }).click();
+  await expect(panel.getByRole('status')).toContainText('Ready');
+});

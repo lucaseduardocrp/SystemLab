@@ -41,7 +41,7 @@ Enable the tool on the settings page first. It runs in an empty temporary folder
 
 The call picks the best voice available, in this order:
 
-1. **Local models** — a speech server on `http://127.0.0.1:8880` (`POST /v1/audio/speech`, optionally `POST /v1/turn`) and a transcription server on `http://127.0.0.1:8081` (`POST /v1/audio/transcriptions`), such as Kokoro and whisper.cpp. Both addresses can be changed in the settings and must be on this computer.
+1. **Local models** — whisper.cpp for listening and Kokoro (with Smart Turn) for speaking, on this computer. The desktop app installs them on request into a folder you choose (`SystemLab-voice`; a few GB, once; about 10 GB free with an NVIDIA card, 5 GB without; Windows only), then turns them on when it opens and off when it closes, on ports 47616 and 47617. Delete that folder to remove them. For the web version, `npm run voice` installs and runs them, or point the settings to any compatible server on this computer (`POST /v1/audio/speech`, `POST /v1/audio/transcriptions`).
 2. **OpenAI** — when an OpenAI key is configured.
 3. **The browser** — its built-in speech synthesis and recognition, where it has them. The desktop app has no built-in recognition, so it needs 1 or 2 to hear you.
 4. **Typing** — always available, and the only option in text mode.

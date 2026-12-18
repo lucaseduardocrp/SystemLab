@@ -9,7 +9,7 @@ import { RecordStore } from '../persistence/record-store';
 import { SecretBox } from './secret-box';
 
 export const PROVIDER_IDS: ProviderId[] = ['openai', 'anthropic', 'gemini', 'xai', 'ollama', 'azure-openai', 'claude-cli', 'codex-cli', 'gemini-cli'];
-export const DEFAULT_VOICE: VoiceSettings = { ttsUrl: 'http://127.0.0.1:8880', sttUrl: 'http://127.0.0.1:8081' };
+export const DEFAULT_VOICE: VoiceSettings = { ttsUrl: 'http://127.0.0.1:47616', sttUrl: 'http://127.0.0.1:47617' };
 export const JUDGE_ROLES: JudgeRole[] = ['rigor', 'pragmatic', 'moderator'];
 const NEEDS_KEY: Record<ProviderId, boolean> = { openai: true, anthropic: true, gemini: true, xai: true, ollama: false, 'azure-openai': false, 'claude-cli': false, 'codex-cli': false, 'gemini-cli': false };
 
@@ -39,7 +39,7 @@ export class SettingsService {
     const providers = PROVIDER_IDS.map((id) => this.status(id, stored));
     const judges = Object.fromEntries(JUDGE_ROLES.map((role) => [role, this.assignment(role, stored, providers)])) as Record<JudgeRole, JudgeAssignment>;
     const assistant = this.assistantAssignment(stored, providers);
-    const voice = { ...DEFAULT_VOICE, ...stored.voice };
+    const voice = this.voiceAddresses(stored);
     return { providers, judges, assistant, voice, samples: stored.samples, hubUrl: stored.hubUrl ?? this.config.hubIndexUrl, secretsEncrypted: this.box.encrypted };
   }
 
@@ -93,7 +93,12 @@ export class SettingsService {
   }
 
   async voiceSettings(): Promise<VoiceSettings> {
-    return { ...DEFAULT_VOICE, ...(await this.load()).voice };
+    return this.voiceAddresses(await this.load());
+  }
+
+  private voiceAddresses(stored: StoredSettings): VoiceSettings {
+    const managed = { ...(this.config.voiceTtsUrl && { ttsUrl: this.config.voiceTtsUrl }), ...(this.config.voiceSttUrl && { sttUrl: this.config.voiceSttUrl }) };
+    return { ...DEFAULT_VOICE, ...stored.voice, ...managed };
   }
 
   /** The OpenAI key, when the official endpoint is configured with one: used for cloud voice. */

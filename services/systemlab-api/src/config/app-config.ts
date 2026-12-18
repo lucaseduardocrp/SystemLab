@@ -28,6 +28,8 @@ const environmentSchema = z.object({
   OLLAMA_BASE_URL: optionalUrl,
   SECRETS_KEY: optionalSetting,
   HUB_INDEX_URL: optionalSetting,
+  VOICE_TTS_URL: optionalUrl,
+  VOICE_STT_URL: optionalUrl,
 });
 
 export interface AppConfig {
@@ -61,6 +63,9 @@ export interface AppConfig {
   secretsKey?: string;
   /** Hub index location (https URL or file path). Defaults to the hub/ folder in this repository. */
   hubIndexUrl: string;
+  /** Set by the desktop app, which runs the voice services itself; they win over the saved addresses. */
+  voiceTtsUrl?: string;
+  voiceSttUrl?: string;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -102,6 +107,8 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
     xaiApiKey: values.XAI_API_KEY,
     ollamaBaseUrl: values.OLLAMA_BASE_URL,
     secretsKey: values.SECRETS_KEY,
+    voiceTtsUrl: values.VOICE_TTS_URL,
+    voiceSttUrl: values.VOICE_STT_URL,
     hubIndexUrl: values.HUB_INDEX_URL ?? resolve(__dirname, '../../../../../../hub/dist/index.json'),
   };
 }

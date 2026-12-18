@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { desktopVoice } from '../../voice/desktop';
 import { Bot, Check, CircleCheck, CircleX, LoaderCircle, Mic, Save, SquareTerminal } from 'lucide-react';
+import { DesktopVoicePanel } from './DesktopVoicePanel';
 import type { CliStatus } from '@shared/types/entities';
 import { api } from '../../api';
 import { ai } from '../../api/ai';
@@ -15,7 +17,7 @@ const messages = {
     detected: (version: string) => `Installed · ${version}`, missing: 'Not found on this computer', checking: 'Looking…', enable: 'Use this CLI', enabled: 'Enabled', disable: 'Turn off',
     assistantTitle: 'Assistant AI', assistantLead: 'Interviews you, helps with code and grades project rounds. The judges below are configured separately.',
     provider: 'Provider', model: 'Model', choose: 'Choose…', save: 'Save', saved: 'Saved.', test: 'Test', answered: 'It answers.', none: 'Connect a provider or enable a CLI first.',
-    voiceTitle: 'Voice', voiceLead: 'The mock interview speaks and listens with the local services (Kokoro on port 8880, whisper.cpp on 8081), falling back to OpenAI with your key and then to the browser.',
+    voiceTitle: 'Voice', voiceLead: 'The mock interview speaks and listens with the local services (Kokoro on port 47616, whisper.cpp on 47617), falling back to OpenAI with your key and then to the browser.',
     tts: 'Voice service (Kokoro) address', stt: 'Transcription service (Whisper) address', speaks: 'Speaks with', listens: 'Listens with',
     engines: { local: 'this computer', openai: 'OpenAI', none: 'the browser (or typing)' },
   },
@@ -24,7 +26,7 @@ const messages = {
     detected: (version: string) => `Instalado · ${version}`, missing: 'Não encontrado neste computador', checking: 'Procurando…', enable: 'Usar esta CLI', enabled: 'Ativada', disable: 'Desativar',
     assistantTitle: 'IA assistente', assistantLead: 'Faz a entrevista, ajuda no código e corrige as rodadas de projeto. Os juízes abaixo são configurados à parte.',
     provider: 'Provedor', model: 'Modelo', choose: 'Escolha…', save: 'Salvar', saved: 'Salvo.', test: 'Testar', answered: 'Respondeu.', none: 'Conecte um provedor ou ative uma CLI primeiro.',
-    voiceTitle: 'Voz', voiceLead: 'A entrevista simulada fala e ouve com os serviços locais (Kokoro na porta 8880, whisper.cpp na 8081), depois OpenAI com a sua chave e, por fim, o navegador.',
+    voiceTitle: 'Voz', voiceLead: 'A entrevista simulada fala e ouve com os serviços locais (Kokoro na porta 47616, whisper.cpp na 47617), depois OpenAI com a sua chave e, por fim, o navegador.',
     tts: 'Endereço do serviço de voz (Kokoro)', stt: 'Endereço do serviço de transcrição (Whisper)', speaks: 'Fala com', listens: 'Ouve com',
     engines: { local: 'este computador', openai: 'OpenAI', none: 'o navegador (ou digitação)' },
   },
@@ -142,7 +144,13 @@ export function AssistantSection({ settings, onSaved }: SectionProps) {
   );
 }
 
-export function VoiceSection({ settings, onSaved }: SectionProps) {
+/** The desktop app runs the voice itself; elsewhere the person says where the services are. */
+export function VoiceSection(props: SectionProps) {
+  const desktop = desktopVoice();
+  return desktop ? <DesktopVoicePanel voice={desktop} /> : <VoiceAddresses {...props} />;
+}
+
+function VoiceAddresses({ settings, onSaved }: SectionProps) {
   const m = useMessages(messages);
   const [voice, setVoice] = useState(settings.voice);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
