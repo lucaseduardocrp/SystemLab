@@ -4,6 +4,7 @@ const componentKinds = [
   'client', 'dns', 'cdn', 'load-balancer', 'api-gateway', 'service', 'worker', 'websocket', 'cache', 'sql',
   'nosql', 'object-storage', 'queue', 'stream', 'search', 'rate-limiter', 'scheduler', 'external',
   'auth', 'workflow', 'stream-processor', 'data-warehouse', 'vector-db', 'observability',
+  'llm', 'agent', 'orchestrator', 'tool', 'agent-memory', 'agent-context', 'guardrail', 'human',
 ] as const;
 
 /** Lowercase slug: letters, digits and single dashes. Dots are reserved for pack namespacing. */

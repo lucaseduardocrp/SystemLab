@@ -1,12 +1,13 @@
 import { ArrowLeftRight, Copy, Cpu, Layers, Network, Plus, Settings2, StickyNote, Trash2, Unlink, Workflow, Maximize } from 'lucide-react';
 import { componentCategories, componentList, componentSpecs } from '@shared/catalog/components';
+import { boundarySpecs, boundaryTypes } from '@shared/catalog/boundaries';
 import { componentOptions, findProtocol, findTechnology, protocols, resolveConfig, technologiesFor } from '@shared/catalog/technologies';
 import { engineMessages } from '@shared/i18n/engine';
 import type { Locale } from '@shared/i18n/locale';
 import type { MenuEntry } from '../components/ContextMenu';
 import type { Messages } from '../i18n';
-import type { ComponentKind } from '../types';
-import type { ComponentNodeData, FlowEdge, FlowNode } from './designModel';
+import type { NoteColor } from '../types';
+import type { AddKind, BoundaryNodeData, ComponentNodeData, FlowEdge, FlowNode, NoteNodeData } from './designModel';
 import { kindIcons } from './kindIcons';
 
 const REPLICA_CHOICES = [1, 2, 3, 4, 5, 6, 8, 10, 12, 20];
@@ -14,7 +15,7 @@ const REPLICA_CHOICES = [1, 2, 3, 4, 5, 6, 8, 10, 12, 20];
 interface Text { t: Messages; locale: Locale }
 
 export interface NodeMenuActions {
-  change: (patch: Partial<ComponentNodeData>) => void;
+  change: (patch: Partial<ComponentNodeData> | Partial<NoteNodeData> | Partial<BoundaryNodeData>) => void;
   duplicate: () => void;
   disconnect: () => void;
   remove: () => void;
@@ -38,7 +39,18 @@ export function nodeMenu(node: FlowNode, { t, locale }: Text, actions: NodeMenuA
     ...(node.type === 'component' ? [{ type: 'action', label: m.disconnect, icon: <Unlink size={14} />, disabled: actions.connectionCount === 0, onSelect: actions.disconnect } satisfies MenuEntry] : []),
     { type: 'action', label: m.delete, icon: <Trash2 size={14} />, shortcut: 'Del', danger: true, onSelect: actions.remove },
   ];
-  if (node.type !== 'component') return [{ type: 'header', label: m.note }, ...tail];
+  if (node.type === 'note') {
+    return [{ type: 'header', label: m.note }, {
+      type: 'submenu', label: m.noteColor, icon: <Layers size={14} />, value: t.canvas.noteColors[node.data.color ?? 'yellow'],
+      items: (Object.keys(t.canvas.noteColors) as NoteColor[]).map((color): MenuEntry => ({ type: 'check', radio: true, label: t.canvas.noteColors[color], checked: (node.data.color ?? 'yellow') === color, onSelect: () => actions.change({ color }) })),
+    }, ...tail];
+  }
+  if (node.type === 'boundary') {
+    return [{ type: 'header', label: node.data.label }, {
+      type: 'submenu', label: m.boundaryType, icon: <Layers size={14} />, value: boundarySpecs[node.data.boundary].label[locale],
+      items: boundaryTypes.map((type): MenuEntry => ({ type: 'check', radio: true, label: boundarySpecs[type].label[locale], checked: node.data.boundary === type, onSelect: () => actions.change({ boundary: type }) })),
+    }, ...tail];
+  }
 
   const data = node.data;
   const spec = componentSpecs[data.kind];
@@ -114,7 +126,7 @@ export function edgeMenu(edge: FlowEdge, { t }: Text, actions: EdgeMenuActions):
 }
 
 export interface PaneMenuActions {
-  add: (kind: ComponentKind | 'note', tech?: string) => void;
+  add: (kind: AddKind, variant?: string) => void;
   layout: () => void;
   fit: () => void;
 }
@@ -140,6 +152,10 @@ export function paneMenu({ t, locale }: Text, actions: PaneMenuActions): MenuEnt
           };
         }),
       })),
+    },
+    {
+      type: 'submenu', label: t.canvasMenu.addBoundary, icon: <Plus size={14} />,
+      items: boundaryTypes.map((type): MenuEntry => ({ type: 'action', label: boundarySpecs[type].label[locale], onSelect: () => actions.add('boundary', type) })),
     },
     { type: 'action', label: t.canvasMenu.addNote, icon: <StickyNote size={14} />, onSelect: () => actions.add('note') },
     { type: 'separator' },

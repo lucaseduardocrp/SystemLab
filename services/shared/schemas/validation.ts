@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import { boundaryTypes } from '../catalog/boundaries';
 
 const componentKinds = [
   'client', 'dns', 'cdn', 'load-balancer', 'api-gateway', 'service', 'worker', 'websocket', 'cache', 'sql',
   'nosql', 'object-storage', 'queue', 'stream', 'search', 'rate-limiter', 'scheduler', 'external',
   'auth', 'workflow', 'stream-processor', 'data-warehouse', 'vector-db', 'observability',
+  'llm', 'agent', 'orchestrator', 'tool', 'agent-memory', 'agent-context', 'guardrail', 'human',
 ] as const;
 const chaosScenarioIds = ['node-failure', 'replica-loss', 'network-partition', 'traffic-spike', 'latency-injection', 'chaos-monkey'] as const;
 
@@ -22,7 +24,9 @@ export const sessionListQuerySchema = z.object({
 
 export const canvasNodeSchema = z.object({
   id: idParamSchema,
-  type: z.enum(['component', 'note']),
+  type: z.enum(['component', 'note', 'boundary']),
+  width: z.number().finite().min(20).max(20000).optional(),
+  height: z.number().finite().min(20).max(20000).optional(),
   position: z.object({ x: z.number().finite(), y: z.number().finite() }),
   data: z.object({
     kind: z.enum(componentKinds).optional(),
@@ -30,6 +34,8 @@ export const canvasNodeSchema = z.object({
     replicas: z.number().int().min(1).max(100).optional(),
     notes: z.string().max(2000).optional(),
     tech: z.string().trim().max(60).optional(),
+    boundary: z.enum(boundaryTypes).optional(),
+    color: z.enum(['yellow', 'pink', 'blue', 'green']).optional(),
     config: z.record(z.string().max(60), z.union([z.string().max(200), z.number().finite(), z.boolean()])).refine((value) => Object.keys(value).length <= 40, 'too many options').optional(),
   }),
 });

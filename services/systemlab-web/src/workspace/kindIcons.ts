@@ -1,6 +1,6 @@
 import {
   Activity, Archive, Clock, Cog, Cpu, Database, Earth, Fingerprint, Gauge, GitFork, Globe, Inbox, MonitorSmartphone, Plug, Radio, Search,
-  ShieldCheck, Shuffle, Sparkles, Split, Table2, Warehouse, Waves, Zap, type LucideIcon,
+  ShieldCheck, Shuffle, Bot, Brain, BrainCircuit, BookText, Network, ShieldAlert, Wrench, UserCheck, Sparkles, Split, Table2, Warehouse, Waves, Zap, type LucideIcon,
 } from 'lucide-react';
 import type { ComponentKind } from '../types';
 
@@ -29,4 +29,12 @@ export const kindIcons: Record<ComponentKind, LucideIcon> = {
   'data-warehouse': Warehouse,
   'vector-db': Sparkles,
   observability: Activity,
+  agent: Bot,
+  llm: BrainCircuit,
+  tool: Wrench,
+  'agent-memory': Brain,
+  'agent-context': BookText,
+  orchestrator: Network,
+  guardrail: ShieldAlert,
+  human: UserCheck,
 };

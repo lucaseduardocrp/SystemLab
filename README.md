@@ -5,7 +5,8 @@
 ## Features
 
 - **Problem library** — 16 interview problems (URL Shortener, Rate Limiter, Twitter feed, WhatsApp, YouTube, Uber, Payments, Ticketmaster…) with difficulty, concept tags, functional/non-functional requirements, scale, latency budget and hints.
-- **Canvas** — React Flow canvas with 18 component types (client, CDN, load balancer, services, caches, SQL/NoSQL, queues, streams…), replicas per component, sync/async connections and sticky-note annotations. Autosaves.
+- **Canvas** — React Flow canvas with 32 component types (client, CDN, load balancer, services, caches, SQL/NoSQL, queues, streams, and agentic ones such as agent, LLM, tool, memory and guardrail), replicas per component, sync/async connections, boundaries (VPC, region, K8s cluster, agent context…) and resizable sticky notes. The side panels and palette are resizable. Autosaves.
+- **Reference architectures** — each built-in problem has a read-only answer drawn with the canvas components (the **Gabarito** / **Reference** tab), revealed on request.
 - **Mermaid editor** — generate Mermaid from the canvas, or write Mermaid and apply it to the canvas (shapes and names like "Redis" or "Kafka" are mapped to component types; `×3` sets replicas; `-.->` is async).
 - **Chaos Lab** — deterministic simulation over your graph: kill a component, lose replicas, partition a connection, spike traffic, inject latency or let the Chaos Monkey choose. It models capacity per replica, cache hit ratios (and the database stampede when the cache dies), queue buffering, hard vs soft dependencies, end-to-end latency, and detects single points of failure. Results are painted on the canvas.
 - **Two AI judges** — *O Rigoroso* (rigor) and *O Pragmático* (pragmatism) grade independently against a per-problem grading key, read each other's assessment and rebut, and a moderator writes the consensus feedback. Each role can use a different provider and model (OpenAI, Anthropic, Gemini, Grok, Ollama or Azure OpenAI), configured from the **Configurações** page.
@@ -28,7 +29,10 @@ The desktop app runs everything by itself: the API, the web app and an embedded 
 npm install
 npm run desktop        # build and run
 npm run desktop:dist   # Windows installer in services/systemlab-desktop/release
+npm run dev:live       # development, with hot reload
 ```
+
+`npm run dev:live` opens the app on the Vite dev server: web changes appear immediately, and changes to the API, the shared package or the Electron main process restart the app. It keeps its data apart from the installed app, in `%APPDATA%\SystemLab-dev`.
 
 Data lives in the app's user folder (`%APPDATA%\SystemLab` on Windows). Saved API keys are encrypted with a key protected by your Windows account. The API only listens on `127.0.0.1` and requires a token that only the app window has. The hub content is the copy bundled with the app. To move to a PostgreSQL server later, the API uses the same table and SQL with `DATABASE_URL`; the data itself has to be copied over.
 

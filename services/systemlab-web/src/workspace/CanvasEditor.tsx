@@ -6,13 +6,15 @@ import {
 import { ChevronRight, Maximize, Search, StickyNote, Workflow } from 'lucide-react';
 import { componentCategories, componentList, componentSpecs } from '@shared/catalog/components';
 import { technologies, technologiesFor } from '@shared/catalog/technologies';
+import { boundarySpecs, boundaryTypes } from '@shared/catalog/boundaries';
 import { engineMessages } from '@shared/i18n/engine';
 import { useI18n } from '../i18n';
 import { Button } from '../components/ui';
 import { ContextMenu, type MenuEntry } from '../components/ContextMenu';
 import type { ChaosResult, ComponentKind } from '../types';
 import { edgeMenu, nodeMenu, paneMenu } from './canvasMenus';
-import type { ComponentNodeData, FlowEdge, FlowNode } from './designModel';
+import { BOUNDARY_SIZE, type AddKind, type ComponentNodeData, type FlowEdge, type FlowNode } from './designModel';
+import { PanelResizer, usePanelWidth } from './PanelResizer';
 import { EdgeMarkers, edgeTypes } from './edges';
 import { kindIcons } from './kindIcons';
 import { ChaosOverlayContext, nodeTypes } from './nodes';
@@ -29,7 +31,7 @@ interface CanvasEditorProps {
   onNodesChange: (changes: NodeChange<FlowNode>[]) => void;
   onEdgesChange: (changes: EdgeChange<FlowEdge>[]) => void;
   onConnect: OnConnect;
-  onAdd: (kind: ComponentKind | 'note', position: { x: number; y: number }, tech?: string) => void;
+  onAdd: (kind: AddKind, position: { x: number; y: number }, variant?: string) => void;
   onSelectionChange: (selection: { nodeId?: string; edgeId?: string }) => void;
   onLayout: () => void;
   onNodeChange: (id: string, patch: Partial<ComponentNodeData>) => void;
@@ -50,6 +52,7 @@ export function CanvasEditor(props: CanvasEditorProps) {
   const { screenToFlowPosition, fitView } = useReactFlow();
   const [menu, setMenu] = useState<MenuState>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
+  const palette = usePanelWidth('palette', 204, 160, 420);
 
   const displayEdges = useMemo(() => {
     if (!overlay) return edges;
@@ -58,12 +61,14 @@ export function CanvasEditor(props: CanvasEditorProps) {
     return edges.map((edge) => cut.has(edge.id) || down.has(edge.target) || down.has(edge.source) ? { ...edge, className: `${edge.className ?? ''} edge-cut`, animated: false } : edge);
   }, [edges, overlay]);
 
-  const addAt = useCallback((kind: ComponentKind | 'note', client: { x: number; y: number }, tech?: string) => {
+  const addAt = useCallback((kind: AddKind, client: { x: number; y: number }, tech?: string) => {
     const position = screenToFlowPosition(client);
-    onAdd(kind, { x: position.x - 80, y: position.y - 24 }, tech);
+    // Drop the node centred on the pointer.
+    const half = kind === 'boundary' ? { x: BOUNDARY_SIZE.width / 2, y: BOUNDARY_SIZE.height / 2 } : { x: 80, y: 24 };
+    onAdd(kind, { x: position.x - half.x, y: position.y - half.y }, tech);
   }, [onAdd, screenToFlowPosition]);
 
-  const addAtCenter = useCallback((kind: ComponentKind | 'note', tech?: string) => {
+  const addAtCenter = useCallback((kind: AddKind, tech?: string) => {
     const bounds = wrapper.current?.getBoundingClientRect();
     const jitter = () => Math.round((Math.random() - 0.5) * 80);
     if (!bounds) { onAdd(kind, { x: 0, y: 0 }, tech); return; }
@@ -72,7 +77,7 @@ export function CanvasEditor(props: CanvasEditorProps) {
 
   const onDrop = useCallback((event: DragEvent) => {
     event.preventDefault();
-    const [kind, tech] = event.dataTransfer.getData(DRAG_TYPE).split('|') as [ComponentKind | 'note', string | undefined];
+    const [kind, tech] = event.dataTransfer.getData(DRAG_TYPE).split('|') as [AddKind, string | undefined];
     if (kind) addAt(kind, { x: event.clientX, y: event.clientY }, tech);
   }, [addAt]);
 
@@ -122,7 +127,8 @@ export function CanvasEditor(props: CanvasEditorProps) {
 
   return (
     <div className="canvas-shell">
-      <Palette onAdd={addAtCenter} />
+      <Palette onAdd={addAtCenter} width={palette.width} />
+      <PanelResizer panel={palette} edge="right" label={t.canvas.resizePalette} />
       <div className="canvas" ref={wrapper} onDrop={onDrop} onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }}>
         <EdgeMarkers />
         <ChaosOverlayContext.Provider value={overlay}>
@@ -151,10 +157,11 @@ export function CanvasEditor(props: CanvasEditorProps) {
           >
             <Background variant={BackgroundVariant.Dots} gap={24} size={1.2} color="#2c2742" />
             <Controls showInteractive={false} />
-            <MiniMap pannable zoomable nodeStrokeWidth={2} maskColor="rgba(11, 10, 20, 0.7)" nodeColor={(node) => node.type === 'note' ? '#5b4a1f' : '#3b3459'} />
+            <MiniMap pannable zoomable nodeStrokeWidth={2} maskColor="rgba(11, 10, 20, 0.7)" nodeColor={(node) => node.type === 'note' ? '#5b4a1f' : node.type === 'boundary' ? 'rgba(129, 140, 248, 0.12)' : '#3b3459'} />
           </ReactFlow>
         </ChaosOverlayContext.Provider>
         <div className="canvas-toolbar">
+          <Button size="sm" onClick={() => addAtCenter('note')} title={t.canvas.addNoteTitle}><StickyNote size={14} />{t.canvas.note}</Button>
           <Button size="sm" onClick={onLayout} title={t.canvas.layoutTitle}><Workflow size={14} />{t.canvas.layout}</Button>
           <Button size="sm" onClick={fit} title={t.canvas.fitTitle}><Maximize size={14} />{t.canvas.fit}</Button>
         </div>
@@ -177,7 +184,7 @@ export function CanvasEditor(props: CanvasEditorProps) {
 }
 
 /** Component palette: kinds by category, each expandable into concrete technologies, plus a search box. */
-function Palette({ onAdd }: { onAdd: (kind: ComponentKind | 'note', tech?: string) => void }) {
+function Palette({ onAdd, width }: { onAdd: (kind: AddKind, variant?: string) => void; width: number }) {
   const { t, locale } = useI18n();
   const catalogText = engineMessages(locale);
   const [query, setQuery] = useState('');
@@ -198,7 +205,7 @@ function Palette({ onAdd }: { onAdd: (kind: ComponentKind | 'note', tech?: strin
   }, [text, catalogText, locale]);
 
   return (
-    <aside className="palette" aria-label={t.canvas.palette}>
+    <aside className="palette" aria-label={t.canvas.palette} style={{ flexBasis: width }}>
       <label className="palette-search">
         <Search size={13} />
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.canvas.paletteSearch} aria-label={t.canvas.paletteSearchLabel} />
@@ -259,6 +266,14 @@ function Palette({ onAdd }: { onAdd: (kind: ComponentKind | 'note', tech?: strin
               })}
             </div>
           ))}
+          <div className="palette-group">
+            <span className="palette-title">{t.canvas.boundaries}</span>
+            {boundaryTypes.map((type) => (
+              <button key={type} className="palette-item" onClick={() => onAdd('boundary', type)} {...dragProps(`boundary|${type}`, t.canvas.boundaryHelp)}>
+                <i className="boundary-swatch" style={{ background: boundarySpecs[type].color }} /><span>{boundarySpecs[type].label[locale]}</span>
+              </button>
+            ))}
+          </div>
           <div className="palette-group">
             <span className="palette-title">{t.canvas.annotation}</span>
             <button className="palette-item category-note" draggable onDragStart={(event) => event.dataTransfer.setData(DRAG_TYPE, 'note')} onClick={() => onAdd('note')}>

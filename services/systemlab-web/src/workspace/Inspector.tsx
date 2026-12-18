@@ -1,9 +1,10 @@
 import { ArrowLeftRight, CircleCheck, CircleX, Minus, MousePointerClick, Plus, RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
 import { componentCategories, componentList, componentSpecs } from '@shared/catalog/components';
+import { boundarySpecs, boundaryTypes } from '@shared/catalog/boundaries';
 import { componentOptions, effectiveSpec, protocols, resolveConfig, technologiesFor, type ComponentOption } from '@shared/catalog/technologies';
 import { formatRate } from '@shared/engine/chaos';
 import type { Locale } from '@shared/i18n/locale';
-import type { ComponentKind, ComponentOptionValue, RubricReport } from '../types';
+import type { BoundaryType, ComponentKind, ComponentOptionValue, RubricReport } from '../types';
 import type { EdgePatch } from './CanvasEditor';
 import { technologyPatch } from './canvasMenus';
 import { engineMessages } from '@shared/i18n/engine';
@@ -81,6 +82,21 @@ export function Inspector({ node, edge, nodes, rubric, warnings, onNodeChange, o
         )}
         <label className="field"><span>{t.inspector.componentNotes}</span><textarea rows={4} maxLength={2000} value={node.data.notes ?? ''} placeholder={t.inspector.componentNotesPlaceholder} onChange={(event) => onNodeChange(node.id, { notes: event.target.value })} /></label>
         <Button variant="danger" block onClick={() => onDelete({ nodeId: node.id })}><Trash2 size={14} />{t.inspector.removeComponent}</Button>
+      </div>
+    );
+  }
+
+  if (node?.type === 'boundary') {
+    return (
+      <div className="inspector">
+        <div className="inspector-head"><div><strong>{node.data.label}</strong><small>{t.inspector.boundaryHelp}</small></div></div>
+        <label className="field"><span>{t.inspector.name}</span><input value={node.data.label} maxLength={60} onChange={(event) => onNodeChange(node.id, { label: event.target.value })} /></label>
+        <label className="field"><span>{t.inspector.type}</span>
+          <select value={node.data.boundary} onChange={(event) => onNodeChange(node.id, { boundary: event.target.value as BoundaryType } as Partial<ComponentNodeData>)}>
+            {boundaryTypes.map((type) => <option key={type} value={type}>{boundarySpecs[type].label[locale]}</option>)}
+          </select>
+        </label>
+        <Button variant="danger" block onClick={() => onDelete({ nodeId: node.id })}><Trash2 size={14} />{t.inspector.removeBoundary}</Button>
       </div>
     );
   }

@@ -1,6 +1,6 @@
 import type { ComponentKind } from '../types/entities';
 
-export type ComponentCategory = 'Edge' | 'Compute' | 'Data' | 'Messaging' | 'Other';
+export type ComponentCategory = 'Edge' | 'Compute' | 'Data' | 'Messaging' | 'Agentic' | 'Other';
 
 export interface ComponentSpec {
   kind: ComponentKind;
@@ -42,10 +42,18 @@ const specs: ComponentSpec[] = [
   { kind: 'stream-processor', label: 'Stream Processor', category: 'Compute', description: 'Stateful processing of event streams (windows, joins, aggregations).', capacityPerReplica: 50_000, latencyMs: 0, soft: false, buffers: false, entry: false },
   { kind: 'data-warehouse', label: 'Data Warehouse', category: 'Data', description: 'Columnar analytics store for reporting and BI.', capacityPerReplica: 500, latencyMs: 400, soft: true, buffers: false, entry: false },
   { kind: 'vector-db', label: 'Vector Database', category: 'Data', description: 'Similarity search over embeddings (semantic search, RAG).', capacityPerReplica: 3_000, latencyMs: 15, soft: false, buffers: false, entry: false },
+  { kind: 'agent', label: 'Agent', category: 'Agentic', description: 'LLM-driven loop that plans, calls tools and decides the next step.', capacityPerReplica: 500, latencyMs: 20, soft: false, buffers: false, entry: false },
+  { kind: 'llm', label: 'LLM', category: 'Agentic', description: 'Language model inference endpoint.', capacityPerReplica: 100, latencyMs: 800, soft: false, buffers: false, entry: false },
+  { kind: 'tool', label: 'Tool', category: 'Agentic', description: 'Function or MCP server an agent calls to act or fetch data.', capacityPerReplica: 2_000, latencyMs: 50, soft: false, buffers: false, entry: false },
+  { kind: 'agent-memory', label: 'Memory', category: 'Agentic', description: 'Short and long-term memory the agent reads and writes across turns.', capacityPerReplica: 20_000, latencyMs: 5, soft: true, buffers: false, entry: false },
+  { kind: 'agent-context', label: 'Context', category: 'Agentic', description: 'Prompt, retrieved documents and state assembled into the model context window.', capacityPerReplica: 20_000, latencyMs: 5, soft: false, buffers: false, entry: false },
+  { kind: 'orchestrator', label: 'Orchestrator', category: 'Agentic', description: 'Routes work between agents and tracks the overall task.', capacityPerReplica: 2_000, latencyMs: 10, soft: false, buffers: false, entry: false },
+  { kind: 'guardrail', label: 'Guardrail', category: 'Agentic', description: 'Validates inputs and outputs against safety and policy rules.', capacityPerReplica: 5_000, latencyMs: 20, soft: false, buffers: false, entry: false },
+  { kind: 'human', label: 'Human', category: 'Agentic', description: 'Human-in-the-loop review or approval.', capacityPerReplica: 1_000_000, latencyMs: 0, soft: true, buffers: false, entry: false },
   { kind: 'observability', label: 'Observability', category: 'Other', description: 'Metrics, logs and traces collection with alerting.', capacityPerReplica: 100_000, latencyMs: 0, soft: true, buffers: false, entry: false },
   { kind: 'external', label: 'External API', category: 'Other', description: 'Third-party dependency (payments, SMS, email).', capacityPerReplica: 2_000, latencyMs: 120, soft: false, buffers: false, entry: false },
 ];
 
 export const componentSpecs: Record<ComponentKind, ComponentSpec> = Object.fromEntries(specs.map((spec) => [spec.kind, spec])) as Record<ComponentKind, ComponentSpec>;
 export const componentList = specs;
-export const componentCategories: ComponentCategory[] = ['Edge', 'Compute', 'Data', 'Messaging', 'Other'];
+export const componentCategories: ComponentCategory[] = ['Edge', 'Compute', 'Data', 'Messaging', 'Agentic', 'Other'];

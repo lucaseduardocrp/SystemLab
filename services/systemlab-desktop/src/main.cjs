@@ -7,6 +7,9 @@ const path = require('node:path');
 // A stable port keeps the web origin, and so the preferences in localStorage, the same between launches.
 const PREFERRED_PORT = 47615;
 const bundle = path.join(__dirname, '../app');
+// Set by scripts/dev.cjs: the web app comes from Vite and the API from its compiled output, with separate data.
+const devUrl = app.isPackaged ? undefined : process.env.DEV_SERVER_URL;
+if (devUrl) app.setPath('userData', path.join(app.getPath('appData'), 'SystemLab-dev'));
 
 let server = null;
 let window = null;
@@ -33,8 +36,8 @@ function secretsKey() {
 }
 
 async function start() {
-  const port = await freePort(PREFERRED_PORT);
-  const origin = `http://127.0.0.1:${port}`;
+  const port = devUrl ? Number(process.env.DEV_API_PORT) : await freePort(PREFERRED_PORT);
+  const origin = new URL(devUrl ?? `http://127.0.0.1:${port}`).origin;
   const token = randomBytes(32).toString('hex');
   Object.assign(process.env, {
     APP_ENV: 'Development',
@@ -43,13 +46,14 @@ async function start() {
     ALLOWED_HOSTS: '',
     API_TOKEN: token,
     DATABASE_DIR: path.join(app.getPath('userData'), 'database'),
-    WEB_DIST_DIR: path.join(bundle, 'web'),
-    HUB_INDEX_URL: process.env.HUB_INDEX_URL || path.join(bundle, 'hub', 'index.json'),
+    WEB_DIST_DIR: devUrl ? '' : path.join(bundle, 'web'),
+    HUB_INDEX_URL: process.env.HUB_INDEX_URL || (devUrl ? path.join(__dirname, '../../../hub/dist/index.json') : path.join(bundle, 'hub', 'index.json')),
   });
   const key = secretsKey();
   if (key) process.env.SECRETS_KEY = key;
 
-  server = await require(path.join(bundle, 'server.cjs')).startServer();
+  const serverFile = devUrl ? path.join(__dirname, '../../systemlab-api/dist/systemlab-api/src/server.js') : path.join(bundle, 'server.cjs');
+  server = await require(serverFile).startServer();
 
   session.defaultSession.webRequest.onBeforeSendHeaders({ urls: [`${origin}/api/*`] }, (details, callback) => {
     callback({ requestHeaders: { ...details.requestHeaders, 'x-api-token': token } });
@@ -75,6 +79,13 @@ async function start() {
   });
 
   await window.loadURL(origin);
+}
+
+// scripts/dev.cjs restarts the app through this message; destroying the window skips the unsaved-changes prompt.
+if (devUrl) {
+  const quit = () => { window?.destroy(); app.quit(); };
+  process.on('message', (message) => { if (message === 'quit') void app.whenReady().then(quit); });
+  process.on('disconnect', quit);
 }
 
 // Two processes writing to the same embedded database would corrupt it.

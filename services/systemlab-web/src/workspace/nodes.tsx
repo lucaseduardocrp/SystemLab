@@ -1,14 +1,19 @@
-import { createContext, useContext } from 'react';
-import { Handle, Position, useReactFlow, type NodeProps } from '@xyflow/react';
+import { createContext, useContext, useState, type CSSProperties } from 'react';
+import { Handle, NodeResizer, Position, useReactFlow, type NodeProps } from '@xyflow/react';
+import { ChevronDown } from 'lucide-react';
+import { boundarySpecs, boundaryTypes } from '@shared/catalog/boundaries';
 import { componentSpecs } from '@shared/catalog/components';
 import { findTechnology } from '@shared/catalog/technologies';
 import { formatRate } from '@shared/engine/chaos';
 import type { ChaosResult } from '../types';
 import { useI18n } from '../i18n';
-import type { ComponentFlowNode, NoteFlowNode } from './designModel';
+import type { BoundaryFlowNode, ComponentFlowNode, NoteFlowNode } from './designModel';
 import { kindIcons } from './kindIcons';
 
 export const ChaosOverlayContext = createContext<ChaosResult | null>(null);
+
+/** Set by the reference view, which shows a diagram that cannot be edited. */
+export const ReadOnlyContext = createContext(false);
 
 /** Instances drawn inside a replica group; larger groups end with a "+N" chip. */
 const VISIBLE_REPLICAS = 6;
@@ -71,16 +76,18 @@ export function ComponentNode({ id, data, selected }: NodeProps<ComponentFlowNod
 
 export function NoteNode({ id, data, selected }: NodeProps<NoteFlowNode>) {
   const { t } = useI18n();
+  const readOnly = useContext(ReadOnlyContext);
   const { updateNodeData } = useReactFlow();
   return (
-    <div className={`note-node${selected ? ' selected' : ''}`}>
+    <div className={`note-node note-${data.color ?? 'yellow'}${selected ? ' selected' : ''}`}>
+      <NodeResizer isVisible={selected && !readOnly} minWidth={140} minHeight={90} />
       <span className="note-grip">{t.canvas.noteGrip}</span>
       <textarea
         className="nodrag nowheel"
         value={data.label}
+        readOnly={readOnly}
         placeholder={t.canvas.notePlaceholder}
         onChange={(event) => updateNodeData(id, { label: event.target.value })}
-        rows={4}
         maxLength={2000}
         aria-label={t.canvas.noteLabel}
       />
@@ -88,4 +95,43 @@ export function NoteNode({ id, data, selected }: NodeProps<NoteFlowNode>) {
   );
 }
 
-export const nodeTypes = { component: ComponentNode, note: NoteNode };
+/** A dashed frame that groups components (VPC, region, agent context…). Only its title bar catches the mouse. */
+export function BoundaryNode({ id, data, selected }: NodeProps<BoundaryFlowNode>) {
+  const { t, locale } = useI18n();
+  const readOnly = useContext(ReadOnlyContext);
+  const { updateNodeData } = useReactFlow();
+  const [picking, setPicking] = useState(false);
+  const spec = boundarySpecs[data.boundary];
+  return (
+    <div className={`boundary-node${selected ? ' selected' : ''}`} style={{ '--boundary': spec.color } as CSSProperties}>
+      <NodeResizer isVisible={selected && !readOnly} minWidth={180} minHeight={110} color={spec.color} />
+      <div className="boundary-head">
+        <button type="button" className="boundary-type nodrag" disabled={readOnly} aria-expanded={picking} title={t.canvas.boundaryChangeType} onClick={() => setPicking((value) => !value)}>
+          {spec.label[locale]}{!readOnly && <ChevronDown size={10} />}
+        </button>
+        {readOnly ? <span className="boundary-label">{data.label}</span> : (
+          <input className="boundary-label nodrag" value={data.label} maxLength={60} size={Math.max(8, data.label.length)} aria-label={t.canvas.boundaryName} onChange={(event) => updateNodeData(id, { label: event.target.value })} />
+        )}
+      </div>
+      {picking && !readOnly && (
+        <div className="boundary-picker nodrag nowheel" role="menu" onMouseLeave={() => setPicking(false)}>
+          {boundaryTypes.map((type) => (
+            <button
+              key={type} type="button" role="menuitemradio" aria-checked={type === data.boundary} className={type === data.boundary ? 'active' : ''}
+              onClick={() => {
+                // A name that still is the generated one follows the type.
+                const generated = data.label.startsWith(spec.label[locale]);
+                updateNodeData(id, { boundary: type, ...(generated ? { label: boundarySpecs[type].label[locale] } : {}) });
+                setPicking(false);
+              }}
+            >
+              <i className="boundary-swatch" style={{ background: boundarySpecs[type].color }} />{boundarySpecs[type].label[locale]}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export const nodeTypes = { component: ComponentNode, note: NoteNode, boundary: BoundaryNode };

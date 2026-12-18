@@ -1,11 +1,11 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   addEdge, applyEdgeChanges, applyNodeChanges, ReactFlowProvider, useReactFlow,
   type Connection, type EdgeChange, type NodeChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { ArrowLeft, Bomb, Check, CloudOff, FileCode2, Gavel, LayoutGrid, Lightbulb, LoaderCircle, PanelLeft, SlidersHorizontal, Timer } from 'lucide-react';
+import { ArrowLeft, Bomb, Check, CloudOff, FileCode2, Gavel, LayoutGrid, Lightbulb, BookCheck, LoaderCircle, PanelLeft, SlidersHorizontal, Timer } from 'lucide-react';
 import { simulateChaos } from '@shared/engine/chaos';
 import { designToMermaid, layeredLayout, mermaidToDesign } from '@shared/engine/graph';
 import { analyzeDesign } from '@shared/engine/rubric';
@@ -14,10 +14,12 @@ import { Button, DifficultyBadge, ErrorState, PageLoading } from '../components/
 import { useI18n } from '../i18n';
 import { formatDuration, formatNumber, padNumber } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
-import type { ChaosRequest, ChaosResult, ChaosRun, ComponentKind, Design, Evaluation, PracticeSession, ProblemDetail } from '../types';
+import type { BoundaryType, ChaosRequest, ChaosResult, ChaosRun, Design, Evaluation, PracticeSession, ProblemDetail } from '../types';
 import { CanvasEditor } from './CanvasEditor';
 import { ChaosPanel } from './ChaosPanel';
-import { decorateEdge, designWarnings, duplicateNode, fromFlow, newComponentNode, newNoteNode, toFlow, type ComponentNodeData, type FlowEdge, type FlowNode } from './designModel';
+import { carriedPositions, decorateEdge, designWarnings, duplicateNode, fromFlow, newBoundaryNode, newComponentNode, newNoteNode, refitBoundaries, toFlow, type AddKind, type ComponentNodeData, type FlowEdge, type FlowNode } from './designModel';
+import { PanelResizer, usePanelWidth } from './PanelResizer';
+import { SolutionView } from './SolutionView';
 import type { EdgePatch } from './CanvasEditor';
 import { Inspector } from './Inspector';
 import { JudgesPanel } from './JudgesPanel';
@@ -66,7 +68,10 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
   const [chaosError, setChaosError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [centerTab, setCenterTab] = useState<'canvas' | 'mermaid'>('canvas');
+  const [centerTab, setCenterTab] = useState<'canvas' | 'mermaid' | 'solution'>('canvas');
+  const [solutionRevealed, setSolutionRevealed] = useState(false);
+  const leftPanel = usePanelWidth('left', 300, 220, 640);
+  const rightPanel = usePanelWidth('right', 340, 260, 640);
   const [rightTab, setRightTab] = useState<'inspect' | 'chaos' | 'judges'>('inspect');
   const [leftTab, setLeftTab] = useState<'brief' | 'notes'>('brief');
   const [leftOpen, setLeftOpen] = useState(() => window.innerWidth > 1100);
@@ -120,9 +125,15 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
   }, [save]);
 
   const onNodesChange = useCallback((changes: NodeChange<FlowNode>[]) => {
-    setNodes((current) => applyNodeChanges(changes, current));
+    setNodes((current) => {
+      // Dragging a boundary takes its contents along. Resizing also moves it, but carries no `dragging` flag.
+      const moves = new Map(changes.flatMap((change) => change.type === 'position' && change.dragging !== undefined && change.position ? [[change.id, change.position] as const] : []));
+      const carried = carriedPositions(current, moves);
+      const next = applyNodeChanges(changes, current);
+      return carried.size ? next.map((node) => carried.has(node.id) ? { ...node, position: carried.get(node.id)! } : node) : next;
+    });
     // While dragging only the positions move; mark the design dirty once, when the drag ends.
-    if (changes.some((change) => change.type !== 'select' && change.type !== 'dimensions' && !(change.type === 'position' && change.dragging))) touch();
+    if (changes.some((change) => change.type === 'dimensions' ? change.resizing === false : change.type !== 'select' && !(change.type === 'position' && change.dragging))) touch();
   }, [touch]);
 
   const onEdgesChange = useCallback((changes: EdgeChange<FlowEdge>[]) => {
@@ -136,16 +147,20 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
     touch();
   }, [touch]);
 
-  const onAdd = useCallback((kind: ComponentKind | 'note', position: { x: number; y: number }, tech?: string) => {
-    setNodes((current) => [...current.map((node) => node.selected ? { ...node, selected: false } : node), kind === 'note' ? newNoteNode(position) : newComponentNode(kind, position, current, tech)]);
+  /** `variant` is the technology of a component, or the type of a boundary. */
+  const onAdd = useCallback((kind: AddKind, position: { x: number; y: number }, variant?: string) => {
+    setNodes((current) => [...current.map((node) => node.selected ? { ...node, selected: false } : node), kind === 'note' ? newNoteNode(position)
+      : kind === 'boundary' ? newBoundaryNode((variant ?? 'boundary') as BoundaryType, position, current, locale)
+        : newComponentNode(kind, position, current, variant)]);
     setEdges((current) => current.map((edge) => edge.selected ? { ...edge, selected: false } : edge));
     if (kind !== 'note') setRightTab((tab) => tab === 'judges' ? 'inspect' : tab);
     touch();
-  }, [touch]);
+  }, [touch, locale]);
 
   const onNodeChange = useCallback((id: string, patch: Partial<ComponentNodeData>) => {
     setNodes((current) => current.map((node) => {
-      if (node.id !== id || node.type !== 'component') return node;
+      if (node.id !== id) return node;
+      if (node.type !== 'component') return { ...node, data: { ...node.data, ...patch } } as FlowNode;
       // A technology and its options only make sense for the kind they were picked for.
       const kindChanged = patch.kind !== undefined && patch.kind !== node.data.kind;
       return { ...node, data: { ...node.data, ...(kindChanged ? { tech: undefined, config: undefined } : {}), ...patch } };
@@ -190,9 +205,8 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
       const positions = layeredLayout(components.map((node) => node.id), latest.current.edges);
       const notes = current.filter((node) => node.type === 'note');
       const bottom = Math.max(0, ...[...positions.values()].map((position) => position.y)) + 160;
-      return current.map((node) => node.type === 'component'
-        ? { ...node, position: positions.get(node.id) ?? node.position }
-        : { ...node, position: { x: notes.indexOf(node) * 240, y: bottom } });
+      return refitBoundaries(current, current.map((node) => node.type === 'component' ? { ...node, position: positions.get(node.id) ?? node.position }
+        : node.type === 'note' ? { ...node, position: { x: notes.indexOf(node) * 240, y: bottom } } : node));
     });
     touch();
     window.setTimeout(() => void fitView({ padding: 0.25, minZoom: 0.65, maxZoom: 1.15, duration: 300 }), 50);
@@ -270,7 +284,7 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
     if (componentCount > 1 && !window.confirm(t.workspace.confirmApplyMermaid)) return;
     const imported = mermaidToDesign(mermaid, locale);
     const flow = toFlow(imported);
-    setNodes((current) => [...current.filter((node) => node.type === 'note'), ...flow.nodes]);
+    setNodes((current) => [...current.filter((node) => node.type !== 'component'), ...flow.nodes]);
     setEdges(flow.edges);
     setMermaidWarnings(imported.warnings);
     setSelection({});
@@ -295,6 +309,7 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
         <div className="segmented" role="tablist" aria-label={t.workspace.editor}>
           <button role="tab" aria-selected={centerTab === 'canvas'} className={centerTab === 'canvas' ? 'active' : ''} onClick={() => setCenterTab('canvas')}><LayoutGrid size={14} />Canvas</button>
           <button role="tab" aria-selected={centerTab === 'mermaid'} className={centerTab === 'mermaid' ? 'active' : ''} onClick={openMermaid}><FileCode2 size={14} />Mermaid</button>
+          <button role="tab" aria-selected={centerTab === 'solution'} className={centerTab === 'solution' ? 'active' : ''} onClick={() => setCenterTab('solution')}><BookCheck size={14} />{t.solution.tab}</button>
         </div>
         <div className="workspace-actions">
           <SessionTimer createdAt={session.createdAt} estimatedMinutes={problem.estimatedMinutes} />
@@ -304,9 +319,10 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
         </div>
       </div>
 
-      <div className={`workspace-body${leftOpen ? '' : ' left-closed'}`}>
+      <div className={`workspace-body${leftOpen ? '' : ' left-closed'}`} style={{ '--left-width': `${leftPanel.width}px`, '--right-width': `${rightPanel.width}px` } as CSSProperties}>
         {leftOpen && (
           <aside className="side-panel left-panel">
+            <PanelResizer panel={leftPanel} edge="right" label={t.workspace.resizeBrief} />
             <div className="side-tabs" role="tablist">
               <button role="tab" aria-selected={leftTab === 'brief'} className={leftTab === 'brief' ? 'active' : ''} onClick={() => setLeftTab('brief')}>{t.workspace.tabProblem}</button>
               <button role="tab" aria-selected={leftTab === 'notes'} className={leftTab === 'notes' ? 'active' : ''} onClick={() => setLeftTab('notes')}>{t.workspace.tabNotes}{noteLength ? <span className="tab-count">{noteLength}</span> : null}</button>
@@ -333,6 +349,8 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
               onSelectionChange={setSelection} onLayout={onLayout} onNodeChange={onNodeChange} onEdgeChange={onEdgeChange} onDelete={onDelete}
               onDuplicate={onDuplicate} onDisconnect={onDisconnect} onInspect={onInspect}
             />
+          ) : centerTab === 'solution' ? (
+            <SolutionView problemId={problem.id} revealed={solutionRevealed} onReveal={() => setSolutionRevealed(true)} />
           ) : (
             <MermaidPanel
               source={mermaid}
@@ -345,6 +363,7 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
         </main>
 
         <aside className="side-panel right-panel">
+          <PanelResizer panel={rightPanel} edge="left" label={t.workspace.resizeInspector} />
           <div className="side-tabs" role="tablist">
             <button role="tab" aria-selected={rightTab === 'inspect'} className={rightTab === 'inspect' ? 'active' : ''} onClick={() => setRightTab('inspect')}><SlidersHorizontal size={13} />{t.workspace.tabInspector}</button>
             <button role="tab" aria-selected={rightTab === 'chaos'} className={rightTab === 'chaos' ? 'active' : ''} onClick={() => setRightTab('chaos')}><Bomb size={13} />{t.workspace.chaos}</button>

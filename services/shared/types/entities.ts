@@ -46,15 +46,26 @@ export type ComponentKind =
   | 'client' | 'dns' | 'cdn' | 'load-balancer' | 'api-gateway' | 'service' | 'worker'
   | 'websocket' | 'cache' | 'sql' | 'nosql' | 'object-storage' | 'queue' | 'stream'
   | 'search' | 'rate-limiter' | 'scheduler' | 'external'
-  | 'auth' | 'workflow' | 'stream-processor' | 'data-warehouse' | 'vector-db' | 'observability';
+  | 'auth' | 'workflow' | 'stream-processor' | 'data-warehouse' | 'vector-db' | 'observability'
+  | 'llm' | 'agent' | 'orchestrator' | 'tool' | 'agent-memory' | 'agent-context' | 'guardrail' | 'human';
+
+/** Visual grouping drawn around components; it has no effect on the simulation. */
+export type BoundaryType =
+  | 'boundary' | 'vpc' | 'subnet' | 'auto-scaling-group' | 'service-domain' | 'availability-zone' | 'region'
+  | 'k8s-cluster' | 'data-center' | 'private-network' | 'agent-context' | 'tool-sandbox';
+
+export type NoteColor = 'yellow' | 'pink' | 'blue' | 'green';
 
 /** Value of a component option (see catalog/technologies). */
 export type ComponentOptionValue = string | number | boolean;
 
 export interface CanvasNode {
   id: string;
-  type: 'component' | 'note';
+  type: 'component' | 'note' | 'boundary';
   position: { x: number; y: number };
+  /** Set on resizable nodes (boundaries and notes). */
+  width?: number;
+  height?: number;
   data: {
     kind?: ComponentKind;
     label: string;
@@ -64,6 +75,8 @@ export interface CanvasNode {
     tech?: string;
     /** Kind-specific options such as delivery guarantees or cache hit ratio. */
     config?: Record<string, ComponentOptionValue>;
+    boundary?: BoundaryType;
+    color?: NoteColor;
   };
 }
 

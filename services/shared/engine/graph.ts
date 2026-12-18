@@ -7,6 +7,15 @@ import type { Locale } from '../i18n/locale';
 // Ordered from most to least specific: data and messaging names ("Jobs DB Postgres", "Due jobs queue")
 // must win over generic compute words such as "job" or "api".
 const keywordKinds: [RegExp, ComponentKind][] = [
+  // Agentic names go first: a bare "agent" is otherwise read as a client (monitoring agents).
+  [/\bllm\b|language model/i, 'llm'],
+  [/guardrail/i, 'guardrail'],
+  [/^human\b|human.in.the.loop/i, 'human'],
+  [/^(agent )?memory( \d+)?$|agent memory/i, 'agent-memory'],
+  [/^(agent )?context( \d+)?$|context window|agent context/i, 'agent-context'],
+  [/^(agent )?orchestrator( \d+)?$|agent orchestrator/i, 'orchestrator'],
+  [/^tool( \d+)?$|\bmcp\b|agent tool/i, 'tool'],
+  [/^((ai|llm) )?agent( \d+)?$|\b(ai|llm) agent/i, 'agent'],
   [/\b(client|user|users|browser|mobile|app|driver|rider|agent|host)s?\b/i, 'client'],
   [/\bdns\b|route ?53|traffic manager/i, 'dns'],
   [/\b(auth|idp|identity|oauth|oidc|sso)\b|keycloak|auth0|okta|cognito|entra/i, 'auth'],
@@ -226,6 +235,7 @@ export function describeDesign(design: Design): string {
     const node = design.nodes.find((item) => item.id === id);
     return node ? node.data.label || componentSpecs[node.data.kind ?? 'service'].label : id;
   };
+  const boundaries = design.nodes.filter((node) => node.type === 'boundary');
   const lines: string[] = ['Components:'];
   if (!components.length) lines.push('- (none)');
   for (const node of components) {
@@ -240,6 +250,18 @@ export function describeDesign(design: Design): string {
   for (const edge of design.edges) {
     const protocol = findProtocol(edge.protocol);
     lines.push(`- ${label(edge.source)} -> ${label(edge.target)}${edge.async ? ' (async)' : ''}${protocol ? ` via ${protocol.label}` : ''}${edge.label ? ` "${edge.label}"` : ''}`);
+  }
+  if (boundaries.length) {
+    lines.push('Boundaries:');
+    for (const boundary of boundaries) {
+      // A component belongs to a boundary when its centre (nominal size 200x64) falls inside it.
+      const inside = components.filter((node) => {
+        const x = node.position.x + 100 - boundary.position.x;
+        const y = node.position.y + 32 - boundary.position.y;
+        return x >= 0 && y >= 0 && x <= (boundary.width ?? 0) && y <= (boundary.height ?? 0);
+      });
+      lines.push(`- ${boundary.data.label || boundary.data.boundary} [${boundary.data.boundary ?? 'boundary'}]: ${inside.map((node) => label(node.id)).join(', ') || '(empty)'}`);
+    }
   }
   if (notes.length) {
     lines.push('Canvas annotations:');

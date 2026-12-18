@@ -54,6 +54,35 @@ const deliveryMode: ComponentOption = {
 const replicationFactor = (value: number): ComponentOption => ({ id: 'replicationFactor', label: L('Fator de replicação', 'Replication factor'), type: 'number', min: 1, max: 7, step: 1, default: value });
 
 export const componentOptions: Record<ComponentKind, ComponentOption[]> = {
+  llm: [
+    { id: 'streaming', label: L('Resposta em streaming', 'Streaming responses'), type: 'toggle', quick: true, default: true },
+    { id: 'promptCaching', label: L('Cache de prompt', 'Prompt caching'), type: 'toggle', quick: true, default: true },
+    { id: 'fallback', label: L('Modelo de fallback', 'Fallback model'), type: 'toggle', quick: true, default: false },
+  ],
+  agent: [
+    { id: 'pattern', label: L('Padrão', 'Pattern'), type: 'select', quick: true, default: 'tool-loop', choices: [choice('tool-loop', 'Loop com ferramentas', 'Tool loop'), choice('plan-execute', 'Planejar e executar', 'Plan and execute'), choice('router', 'Roteador', 'Router')] },
+    { id: 'maxSteps', label: L('Máximo de passos', 'Maximum steps'), type: 'number', min: 1, max: 200, step: 1, default: 10 },
+  ],
+  orchestrator: [
+    { id: 'topology', label: L('Topologia', 'Topology'), type: 'select', quick: true, default: 'supervisor', choices: [choice('supervisor', 'Supervisor'), choice('pipeline', 'Pipeline'), choice('swarm', 'Swarm / handoff')] },
+  ],
+  tool: [
+    { id: 'protocol', label: L('Interface', 'Interface'), type: 'select', quick: true, default: 'mcp', choices: [choice('mcp', 'MCP'), choice('function', 'Function calling'), choice('http', 'HTTP API')] },
+    { id: 'sideEffects', label: L('Tem efeitos colaterais', 'Has side effects'), type: 'toggle', quick: true, default: false },
+  ],
+  'agent-memory': [
+    { id: 'scope', label: L('Escopo', 'Scope'), type: 'select', quick: true, default: 'session', choices: [choice('session', 'Sessão', 'Session'), choice('user', 'Usuário', 'User'), choice('shared', 'Compartilhada', 'Shared')] },
+  ],
+  'agent-context': [
+    { id: 'strategy', label: L('Gestão da janela', 'Window management'), type: 'select', quick: true, default: 'retrieval', choices: [choice('retrieval', 'Recuperação (RAG)', 'Retrieval (RAG)'), choice('compaction', 'Compactação / resumo', 'Compaction / summary'), choice('full', 'Histórico completo', 'Full history')] },
+  ],
+  guardrail: [
+    { id: 'stage', label: L('Etapa', 'Stage'), type: 'select', quick: true, default: 'both', choices: [choice('input', 'Entrada', 'Input'), choice('output', 'Saída', 'Output'), choice('both', 'Entrada e saída', 'Input and output')] },
+    { id: 'blocking', label: L('Bloqueia a resposta', 'Blocks the response'), type: 'toggle', quick: true, default: true },
+  ],
+  human: [
+    { id: 'role', label: L('Papel', 'Role'), type: 'select', quick: true, default: 'approve', choices: [choice('approve', 'Aprova ações', 'Approves actions'), choice('review', 'Revisa amostras', 'Reviews samples'), choice('escalation', 'Escalonamento', 'Escalation')] },
+  ],
   client: [
     { id: 'type', label: L('Tipo de cliente', 'Client type'), type: 'select', quick: true, default: 'web', choices: [choice('web', 'Navegador web', 'Web browser'), choice('mobile', 'App mobile', 'Mobile app'), choice('iot', 'Dispositivo IoT', 'IoT device'), choice('service', 'Serviço upstream', 'Upstream service'), choice('desktop', 'App desktop', 'Desktop app')] },
   ],
@@ -384,6 +413,14 @@ export const technologies: Technology[] = [
   tech('observability', 'datadog', 'Datadog', 'APM, logs e métricas como serviço.', 'APM, logs and metrics as a service.', { managed: true, match: /datadog/i }),
   tech('observability', 'azure-monitor', 'Azure Monitor / App Insights', 'Telemetria nativa do Azure com Log Analytics (KQL).', 'Azure-native telemetry with Log Analytics (KQL).', { managed: true, match: /azure monitor|app insights|application insights/i }),
   tech('observability', 'cloudwatch', 'Amazon CloudWatch', 'Métricas, logs e alarmes nativos da AWS.', 'AWS-native metrics, logs and alarms.', { managed: true, match: /cloudwatch/i }),
+  // Agentic
+  tech('llm', 'claude', 'Claude', 'Modelos da Anthropic, via API ou nuvem.', 'Anthropic models, through the API or a cloud provider.'),
+  tech('llm', 'gpt', 'GPT', 'Modelos da OpenAI, via API ou Azure OpenAI.', 'OpenAI models, through the API or Azure OpenAI.'),
+  tech('llm', 'gemini', 'Gemini', 'Modelos do Google.', 'Google models.'),
+  tech('llm', 'ollama-model', 'Ollama', 'Modelos abertos rodando na própria infraestrutura.', 'Open models on your own infrastructure.'),
+  tech('agent', 'claude-agent-sdk', 'Claude Agent SDK', 'Loop de agente com ferramentas, subagentes e permissões.', 'Agent loop with tools, subagents and permissions.'),
+  tech('orchestrator', 'langgraph', 'LangGraph', 'Grafo de estados para fluxos multiagente.', 'State graph for multi-agent flows.'),
+  tech('tool', 'mcp-server', 'MCP server', 'Expõe ferramentas pelo Model Context Protocol.', 'Exposes tools over the Model Context Protocol.'),
 ];
 
 const byId = new Map(technologies.map((item) => [item.id, item]));
