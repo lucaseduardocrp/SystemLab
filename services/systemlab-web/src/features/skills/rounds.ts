@@ -1,0 +1,52 @@
+// Turns the stored practice history into rounds that score skills.
+
+import { dsaProblem } from '@shared/dsa';
+import type { SkillRound, SkillScore } from '@shared/interview/compute';
+import type { Locale } from '@shared/i18n/locale';
+import { projectRubric, projectScenario, type ProjectCriterion } from '@shared/projects';
+import { dsaRecords, type DsaProgress } from '../dsa/progress';
+import { interviewRecords, type InterviewRecord } from '../interview/records';
+import { projectRecords, type ProjectRound } from '../projects/records';
+
+const criterionSkill: Record<ProjectCriterion, string> = { correctness: 'correctness', verification: 'verification', understanding: 'explaining', driving: 'ai-driving', quality: 'code-quality' };
+
+export function topicSkill(topics: string[]): string {
+  const has = (...names: string[]) => names.some((name) => topics.includes(name));
+  if (has('dynamic-programming', 'graph', 'dfs', 'bfs')) return 'dp-graphs';
+  if (has('binary-search', 'sorting', 'heap')) return 'search-sorting';
+  if (has('string', 'stack', 'linked-list')) return 'strings-stacks';
+  return 'arrays-hashing';
+}
+
+/** A solved problem scores less for each hint, failed submission and look at the solution. */
+export function dsaScore(progress: DsaProgress): number | null {
+  const last = progress.submissions.at(-1);
+  if (!last) return null;
+  if (!progress.solved) return Math.round((last.passed / Math.max(1, last.total)) * 60);
+  const failed = progress.submissions.filter((item) => item.passed < item.total).length;
+  return Math.max(40, 100 - progress.hintsShown * 10 - failed * 5 - (progress.revealed ? 30 : 0));
+}
+
+export function skillRounds(history: { interviews: InterviewRecord[]; projects: ProjectRound[]; dsa: DsaProgress[] }, locale: Locale): SkillRound[] {
+  const interviews = history.interviews.flatMap((record): SkillRound[] => record.report
+    ? [{ at: record.finishedAt ?? record.startedAt, source: 'interview', title: record.problem.title, scores: record.report.skills }]
+    : []);
+  const projects = history.projects.flatMap((round): SkillRound[] => {
+    const { report } = round;
+    if (!report) return [];
+    const scores = projectRubric.flatMap(({ id, max }): SkillScore[] => (report.scores[id] === undefined ? [] : [{ id: criterionSkill[id], score: Math.round((report.scores[id]! / max) * 100) }]));
+    return [{ at: round.finishedAt ?? round.startedAt, source: 'project', title: projectScenario(round.scenarioId)?.title[locale] ?? round.scenarioId, scores }];
+  });
+  const algorithms = history.dsa.flatMap((progress): SkillRound[] => {
+    const problem = dsaProblem(progress.id);
+    const score = dsaScore(progress);
+    if (!problem || score === null) return [];
+    return [{ at: progress.submissions.at(-1)!.at, source: 'dsa', title: problem.title[locale], scores: [{ id: topicSkill(problem.topics), score }] }];
+  });
+  return [...interviews, ...projects, ...algorithms];
+}
+
+export async function loadSkillRounds(locale: Locale): Promise<SkillRound[]> {
+  const [interviews, projects, dsa] = await Promise.all([interviewRecords.list(), projectRecords.list(), dsaRecords.list()]);
+  return skillRounds({ interviews, projects, dsa }, locale);
+}

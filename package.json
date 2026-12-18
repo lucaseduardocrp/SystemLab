@@ -23,9 +23,11 @@
     "dev:offline": "npm run dev:offline --workspace services/systemlab-web",
     "test": "npm test --workspace services/systemlab-api && npm test --workspace services/systemlab-web",
     "hub:build": "npm run build --workspace services/shared && node hub/scripts/build.cjs",
-    "hub:check": "npm run build --workspace services/shared && node hub/scripts/build.cjs --check"
+    "hub:check": "npm run build --workspace services/shared && node hub/scripts/build.cjs --check",
+    "test:e2e": "npm run build:api && playwright test -c e2e/playwright.config.ts"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "concurrently": "^9.2.1"
   }
 }

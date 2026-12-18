@@ -73,16 +73,19 @@ export type SaveDesignRequest = z.infer<typeof saveDesignSchema>;
 export type ChaosRequestInput = z.infer<typeof chaosRequestSchema>;
 export type EvaluationListQuery = z.infer<typeof evaluationListQuerySchema>;
 
-const providerIds = ['openai', 'anthropic', 'gemini', 'xai', 'ollama', 'azure-openai'] as const;
+const providerIds = ['openai', 'anthropic', 'gemini', 'xai', 'ollama', 'azure-openai', 'claude-cli', 'codex-cli', 'gemini-cli'] as const;
 const providerUpdateSchema = z.object({
   apiKey: z.string().trim().max(500).nullable().optional(),
   baseUrl: z.union([z.string().trim().url().max(300), z.literal('')]).nullable().optional(),
   deployment: z.string().trim().max(120).nullable().optional(),
+  enabled: z.boolean().optional(),
 }).strict();
 const judgeAssignmentSchema = z.object({ provider: z.enum(providerIds).nullable(), model: z.string().trim().max(200).nullable() }).strict();
 export const settingsUpdateSchema = z.object({
   providers: z.object(Object.fromEntries(providerIds.map((id) => [id, providerUpdateSchema.optional()])) as Record<(typeof providerIds)[number], z.ZodOptional<typeof providerUpdateSchema>>).strict().optional(),
   judges: z.object({ rigor: judgeAssignmentSchema.optional(), pragmatic: judgeAssignmentSchema.optional(), moderator: judgeAssignmentSchema.optional() }).strict().optional(),
+  assistant: judgeAssignmentSchema.optional(),
+  voice: z.object({ ttsUrl: z.string().trim().max(200).optional(), sttUrl: z.string().trim().max(200).optional() }).strict().optional(),
   samples: z.union([z.literal(1), z.literal(3)]).optional(),
   hubUrl: z.string().trim().max(500).optional(),
 }).strict();
@@ -90,3 +93,24 @@ export const providerIdSchema = z.enum(providerIds);
 export const packIdSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(60);
 
 export type SettingsUpdateRequest = z.infer<typeof settingsUpdateSchema>;
+
+/** A conversation turn sent to the assistant model. */
+export const aiChatSchema = z.object({
+  system: z.string().min(1).max(60_000),
+  messages: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().min(1).max(60_000) }).strict()).min(1).max(200),
+  maxTokens: z.number().int().min(50).max(16_000).optional(),
+}).strict();
+export const aiJsonSchema = z.object({
+  system: z.string().min(1).max(60_000),
+  user: z.string().min(1).max(200_000),
+  schema: z.record(z.unknown()),
+  schemaName: z.string().regex(/^[a-z_]{1,64}$/),
+}).strict();
+export const recordKindSchema = z.enum(['interview', 'project-run', 'dsa-progress']);
+export const recordIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,80}$/);
+export const recordBodySchema = z.record(z.unknown());
+export const speechSchema = z.object({ text: z.string().trim().min(1).max(600), locale: z.enum(['pt-BR', 'en']) }).strict();
+
+export type AiChatRequest = z.infer<typeof aiChatSchema>;
+export type AiJsonRequest = z.infer<typeof aiJsonSchema>;
+export type RecordKind = z.infer<typeof recordKindSchema>;

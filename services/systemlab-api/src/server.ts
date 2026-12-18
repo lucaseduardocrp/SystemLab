@@ -14,6 +14,7 @@ export async function startServer(): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.use(requestGuard(config));
   app.useBodyParser('json', { limit: '2mb' });
+  app.useBodyParser('raw', { type: 'audio/wav', limit: '10mb' });
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new AppExceptionFilter());
   app.enableShutdownHooks();

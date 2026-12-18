@@ -1,15 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { localized } from '../../../shared/i18n/locale';
-import type { JudgeAssignment, JudgeRole, ProviderId, ProviderStatus, PublicSettings, SettingsUpdate } from '../../../shared/types/entities';
+import { isCliProvider, type JudgeAssignment, type JudgeRole, type ProviderId, type ProviderStatus, type PublicSettings, type SettingsUpdate, type VoiceSettings } from '../../../shared/types/entities';
+import { localServiceUrl } from '../voice/local-url';
 import { APP_CONFIG, type AppConfig } from '../config/app-config';
 import { AppError } from '../errors/app-error';
 import { createProvider, defaultBaseUrls, providerLabels, type LlmProvider, type ProviderCredentials } from '../judges/llm-provider';
 import { RecordStore } from '../persistence/record-store';
 import { SecretBox } from './secret-box';
 
-export const PROVIDER_IDS: ProviderId[] = ['openai', 'anthropic', 'gemini', 'xai', 'ollama', 'azure-openai'];
+export const PROVIDER_IDS: ProviderId[] = ['openai', 'anthropic', 'gemini', 'xai', 'ollama', 'azure-openai', 'claude-cli', 'codex-cli', 'gemini-cli'];
+export const DEFAULT_VOICE: VoiceSettings = { ttsUrl: 'http://127.0.0.1:8880', sttUrl: 'http://127.0.0.1:8081' };
 export const JUDGE_ROLES: JudgeRole[] = ['rigor', 'pragmatic', 'moderator'];
-const NEEDS_KEY: Record<ProviderId, boolean> = { openai: true, anthropic: true, gemini: true, xai: true, ollama: false, 'azure-openai': false };
+const NEEDS_KEY: Record<ProviderId, boolean> = { openai: true, anthropic: true, gemini: true, xai: true, ollama: false, 'azure-openai': false, 'claude-cli': false, 'codex-cli': false, 'gemini-cli': false };
 
 interface StoredProvider { apiKey?: string; baseUrl?: string; deployment?: string; enabled?: boolean }
 interface StoredSettings {
@@ -17,6 +19,8 @@ interface StoredSettings {
   judges: Partial<Record<JudgeRole, JudgeAssignment>>;
   samples: 1 | 3;
   hubUrl?: string;
+  assistant?: JudgeAssignment;
+  voice?: Partial<VoiceSettings>;
 }
 
 export interface JudgeRunner { provider: LlmProvider; model: string; label: string }
@@ -34,7 +38,9 @@ export class SettingsService {
     const stored = await this.load();
     const providers = PROVIDER_IDS.map((id) => this.status(id, stored));
     const judges = Object.fromEntries(JUDGE_ROLES.map((role) => [role, this.assignment(role, stored, providers)])) as Record<JudgeRole, JudgeAssignment>;
-    return { providers, judges, samples: stored.samples, hubUrl: stored.hubUrl ?? this.config.hubIndexUrl, secretsEncrypted: this.box.encrypted };
+    const assistant = this.assistantAssignment(stored, providers);
+    const voice = { ...DEFAULT_VOICE, ...stored.voice };
+    return { providers, judges, assistant, voice, samples: stored.samples, hubUrl: stored.hubUrl ?? this.config.hubIndexUrl, secretsEncrypted: this.box.encrypted };
   }
 
   async update(input: SettingsUpdate): Promise<PublicSettings> {
@@ -52,10 +58,17 @@ export class SettingsService {
       // A saved key belongs to the endpoint it was typed for: a new address needs the key again.
       if (this.effectiveBaseUrl(id, current.baseUrl) !== previousUrl && !patch.apiKey?.trim()) delete current.apiKey;
       if (id === 'ollama') current.enabled = true;
+      if (isCliProvider(id) && patch.enabled !== undefined) current.enabled = patch.enabled;
       stored.providers[id] = current;
     }
     for (const [role, assignment] of Object.entries(input.judges ?? {}) as [JudgeRole, JudgeAssignment][]) {
       stored.judges[role] = { provider: assignment.provider, model: assignment.model?.trim() || null };
+    }
+    if (input.assistant) stored.assistant = { provider: input.assistant.provider, model: input.assistant.model?.trim() || null };
+    for (const [field, value] of Object.entries(input.voice ?? {}) as [keyof VoiceSettings, string][]) {
+      const url = localServiceUrl(value);
+      if (value.trim() && !url) throw new AppError(422, 'VALIDATION_ERROR', localized('O serviço de voz precisa estar neste computador (http://127.0.0.1:porta).', 'The voice service must be on this computer (http://127.0.0.1:port).'));
+      stored.voice = { ...stored.voice, [field]: url || undefined };
     }
     if (input.samples) stored.samples = input.samples;
     if (input.hubUrl !== undefined) stored.hubUrl = input.hubUrl.trim() || undefined;
@@ -68,6 +81,25 @@ export class SettingsService {
     const credentials = this.credentials(id, await this.load());
     if (!credentials) throw new AppError(422, 'VALIDATION_ERROR', localized(`${providerLabels[id]} não está configurado.`, `${providerLabels[id]} is not configured.`));
     return createProvider(id, credentials);
+  }
+
+  /** The model that interviews, assists and grades projects, or null when none is set up. */
+  async assistant(): Promise<JudgeRunner | null> {
+    const stored = await this.load();
+    const { provider, model } = (await this.getPublic()).assistant;
+    const credentials = provider ? this.credentials(provider, stored) : null;
+    if (!provider || !model || !credentials) return null;
+    return { provider: createProvider(provider, credentials), model, label: `${providerLabels[provider]} · ${model}` };
+  }
+
+  async voiceSettings(): Promise<VoiceSettings> {
+    return { ...DEFAULT_VOICE, ...(await this.load()).voice };
+  }
+
+  /** The OpenAI key, when the official endpoint is configured with one: used for cloud voice. */
+  async openAiKey(): Promise<string | null> {
+    const credentials = this.credentials('openai', await this.load());
+    return credentials?.apiKey && !credentials.baseUrl ? credentials.apiKey : null;
   }
 
   /** Returns the judge setup, or null when any role is missing a configured provider and model. */
@@ -89,6 +121,7 @@ export class SettingsService {
     const apiKey = (saved.apiKey ? this.box.open(saved.apiKey) : null) ?? this.envKeyFor(id, saved);
     const baseUrl = saved.baseUrl ?? this.envBaseUrl(id);
     const deployment = saved.deployment ?? (id === 'azure-openai' ? this.config.azureOpenAiDeployment : undefined);
+    if (isCliProvider(id)) return saved.enabled ? {} : null;
     if (id === 'ollama') return saved.enabled || this.config.ollamaBaseUrl ? { baseUrl } : null;
     if (id === 'azure-openai') {
       if (!baseUrl || !deployment) return null;
@@ -127,10 +160,22 @@ export class SettingsService {
     return { provider: null, model: null };
   }
 
+  /** Explicit choice, otherwise the first configured provider that has a sensible default model. */
+  private assistantAssignment(stored: StoredSettings, providers: ProviderStatus[]): JudgeAssignment {
+    if (stored.assistant?.provider) return stored.assistant;
+    const ready = (id: ProviderId) => providers.find((item) => item.id === id)?.configured;
+    if (ready('anthropic')) return { provider: 'anthropic', model: 'claude-opus-5-5' };
+    if (ready('openai') && this.config.openAiModel) return { provider: 'openai', model: this.config.openAiModel };
+    if (ready('azure-openai') && this.config.azureOpenAiDeployment) return { provider: 'azure-openai', model: this.config.azureOpenAiDeployment };
+    const cli = (['claude-cli', 'codex-cli', 'gemini-cli'] as const).find(ready);
+    return cli ? { provider: cli, model: 'default' } : { provider: null, model: null };
+  }
+
   private envKey(id: ProviderId): string | null {
     const keys: Record<ProviderId, string | undefined> = {
       openai: this.config.openAiApiKey, anthropic: this.config.anthropicApiKey, gemini: this.config.geminiApiKey,
       xai: this.config.xaiApiKey, ollama: undefined, 'azure-openai': this.config.azureOpenAiApiKey,
+      'claude-cli': undefined, 'codex-cli': undefined, 'gemini-cli': undefined,
     };
     return keys[id] ?? null;
   }
@@ -153,6 +198,6 @@ export class SettingsService {
 
   private async load(): Promise<StoredSettings> {
     const stored = await this.store.read<StoredSettings>('settings', 'app');
-    return { providers: stored?.providers ?? {}, judges: stored?.judges ?? {}, samples: stored?.samples ?? 1, hubUrl: stored?.hubUrl };
+    return { providers: stored?.providers ?? {}, judges: stored?.judges ?? {}, samples: stored?.samples ?? 1, hubUrl: stored?.hubUrl, assistant: stored?.assistant, voice: stored?.voice };
   }
 }

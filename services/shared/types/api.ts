@@ -21,3 +21,10 @@ export interface HealthResponse {
   services: Record<string, 'ok' | 'unavailable' | 'unknown'>;
   judgeProvider: string | null;
 }
+
+export interface VoiceStatus {
+  tts: 'local' | 'openai' | null;
+  stt: 'local' | 'openai' | null;
+  /** Whether the end of a turn can be judged from the sound of it. */
+  turn: boolean;
+}

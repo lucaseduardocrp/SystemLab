@@ -14,6 +14,38 @@
 - **Automatic pre-check** — a deterministic rubric (expected components, connectivity, data path, SPOFs, peak capacity, latency, documented trade-offs) shown live while you draw and passed to the judges as evidence. Without an AI provider you still get this pre-check, clearly labelled as not being a judge score.
 - **Learning library** — 20 articles (Portuguese) on caching, sharding, replication, queues, streaming, rate limiting, real-time, idempotency, resilience, geospatial indexing and more, each linked to the problems where it applies.
 
+## Interview practice
+
+Four more screens prepare the rest of an interview loop.
+
+- **DSA** — 12 algorithm problems with statement, solution write-up, your own notes, a code editor (JavaScript or TypeScript), example and custom test cases, submissions, a step-by-step visualisation that accepts custom input, and an assistant that can hint, explain and debug.
+- **Projects** — three fictional work scenarios in a small multi-file codebase, run as a timed round: orientation, fix a bug, extend, a late twist and a debrief. You may use the AI assistant and apply what it suggests. The report combines hidden tests with a graded rubric (verification, understanding, driving the assistant, code quality).
+- **Interview** — a system design interview that works like a call. Choose a problem (or be surprised), 15, 30 or 45 minutes, a real interview or practice with explanations, and voice or text. The interviewer sees the whiteboard you draw on, moves through five stages, and can be interrupted by talking over it. The report scores each stage.
+- **Skills** — a graph of 24 skills computed from your interviews, project rounds and solved problems, showing what is strong, slipping or only seen once.
+
+Your code only runs in your own browser, in a Web Worker with network access removed. The server never executes it.
+
+### The assistant model
+
+The interviewer, the coding assistant and the graders share one model, chosen under **Configurações → Assistant AI**. It can be any provider with an API key (the table under [AI judges](#ai-judges)) or a command line tool already signed in on this computer:
+
+| Tool | Command | Override the path with |
+|---|---|---|
+| Claude Code | `claude` | `CLAUDE_CLI_PATH` |
+| Codex | `codex` | `CODEX_CLI_PATH` |
+| Gemini CLI | `gemini` | `GEMINI_CLI_PATH` |
+
+Enable the tool on the settings page first. It runs in an empty temporary folder and does not receive SystemLab's API keys. The tools can also be picked for the judges.
+
+### Voice
+
+The call picks the best voice available, in this order:
+
+1. **Local models** — a speech server on `http://127.0.0.1:8880` (`POST /v1/audio/speech`, optionally `POST /v1/turn`) and a transcription server on `http://127.0.0.1:8081` (`POST /v1/audio/transcriptions`), such as Kokoro and whisper.cpp. Both addresses can be changed in the settings and must be on this computer.
+2. **OpenAI** — when an OpenAI key is configured.
+3. **The browser** — its built-in speech synthesis and recognition, where it has them. The desktop app has no built-in recognition, so it needs 1 or 2 to hear you.
+4. **Typing** — always available, and the only option in text mode.
+
 ## Layout
 
 - `services/shared` — types, validation, problem/article/component catalogs, grading keys, the pack builder and the engines (chaos simulation, Mermaid ⇄ canvas, rubric). Used by both API and web.
@@ -54,7 +86,7 @@ The API has no authentication, so in Development the API and the Vite server onl
 
 ### Offline mode (no API, no database)
 
-`npm run dev:offline` runs the whole app in the browser: sessions are stored in `localStorage`, and the canvas, Mermaid, Chaos Lab and pre-check work exactly as with the API. AI judges are unavailable in this mode.
+`npm run dev:offline` runs the whole app in the browser: sessions and practice history are stored in `localStorage`, and the canvas, Mermaid, Chaos Lab, pre-check, DSA and project tests work exactly as with the API. AI judges, the assistant and the interview are unavailable in this mode.
 
 ### Production build
 
@@ -91,5 +123,7 @@ The **Hub** page lists the packs published by the configured hub (by default `hu
 To contribute content, follow [hub/README.md](hub/README.md): write Markdown with YAML frontmatter, run `npm run hub:check`, then `npm run hub:build`, and open a pull request. To share your own hub, publish the repository and set the Hub page address (or `HUB_INDEX_URL`) to the raw URL of `hub/dist/index.json`.
 
 ## Tests
+
+`npm run test:e2e` runs the Playwright tests (install the browser once with `npx playwright install chromium`). They use a temporary database, a stand-in model and voice server and a fake Claude CLI, so no key or network is needed.
 
 `npm test` runs the API tests (catalog and grading keys, sessions, hub install with checksum, chaos engine, Mermaid round-trip, rubric, judge panel scoring, debate limits and sampling with a fake provider, prompt fencing, key encryption, OpenAI-compatible and Ollama adapters against a local HTTP server) and the web tests.

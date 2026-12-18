@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, CircleCheck, CircleX, Gavel, KeyRound, LoaderCircle, RefreshCw, Save, Scale, ShieldAlert, Sparkles, Trash2 } from 'lucide-react';
 import { api } from '../api';
 import { Button, ErrorState, PageLoading } from '../components/ui';
+import { AssistantSection, CliSection, VoiceSection } from '../features/settings/AiSettings';
 import { useI18n } from '../i18n';
 import { useAsync } from '../lib/useAsync';
 import type { JudgeAssignment, JudgeRole, ProviderId, ProviderStatus, PublicSettings } from '../types';
@@ -13,6 +14,9 @@ const providerHelp: Record<ProviderId, { keyUrl?: string; suggested?: string }> 
   xai: { keyUrl: 'https://console.x.ai' },
   ollama: {},
   'azure-openai': {},
+  'claude-cli': { suggested: 'default' },
+  'codex-cli': { suggested: 'default' },
+  'gemini-cli': { suggested: 'default' },
 };
 
 const roles: { id: JudgeRole; icon: typeof Gavel }[] = [
@@ -47,10 +51,13 @@ function SettingsForm({ initial }: { initial: PublicSettings }) {
 
       <h2 className="section-title"><KeyRound size={17} />{t.settings.providers}</h2>
       <div className="provider-grid">
-        {settings.providers.map((provider) => <ProviderCard key={provider.id} provider={provider} onSaved={setSettings} />)}
+        {settings.providers.filter((provider) => !provider.id.endsWith('-cli')).map((provider) => <ProviderCard key={provider.id} provider={provider} onSaved={setSettings} />)}
       </div>
 
+      <CliSection settings={settings} onSaved={setSettings} />
+      <AssistantSection settings={settings} onSaved={setSettings} />
       <JudgesSection settings={settings} onSaved={setSettings} />
+      <VoiceSection settings={settings} onSaved={setSettings} />
     </div>
   );
 }

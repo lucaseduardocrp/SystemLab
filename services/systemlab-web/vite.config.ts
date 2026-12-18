@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: { '@shared': fileURLToPath(new URL('../shared', import.meta.url)) },
     },
+    // Only the runner worker imports it: without this the dev server discovers it on the first run and reloads.
+    optimizeDeps: { include: ['sucrase'] },
     build: {
       chunkSizeWarningLimit: 1500,
     },

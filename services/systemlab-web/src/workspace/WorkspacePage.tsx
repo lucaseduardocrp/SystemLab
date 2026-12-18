@@ -1,26 +1,23 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import {
-  addEdge, applyEdgeChanges, applyNodeChanges, ReactFlowProvider, useReactFlow,
-  type Connection, type EdgeChange, type NodeChange,
-} from '@xyflow/react';
+import { ReactFlowProvider, useReactFlow } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { ArrowLeft, Bomb, Check, CloudOff, FileCode2, Gavel, LayoutGrid, Lightbulb, BookCheck, LoaderCircle, PanelLeft, SlidersHorizontal, Timer } from 'lucide-react';
 import { simulateChaos } from '@shared/engine/chaos';
-import { designToMermaid, layeredLayout, mermaidToDesign } from '@shared/engine/graph';
+import { designToMermaid, mermaidToDesign } from '@shared/engine/graph';
 import { analyzeDesign } from '@shared/engine/rubric';
 import { api } from '../api';
 import { Button, DifficultyBadge, ErrorState, PageLoading } from '../components/ui';
 import { useI18n } from '../i18n';
 import { formatDuration, formatNumber, padNumber } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
-import type { BoundaryType, ChaosRequest, ChaosResult, ChaosRun, Design, Evaluation, PracticeSession, ProblemDetail } from '../types';
+import type { ChaosRequest, ChaosResult, ChaosRun, Design, Evaluation, PracticeSession, ProblemDetail } from '../types';
 import { CanvasEditor } from './CanvasEditor';
 import { ChaosPanel } from './ChaosPanel';
-import { carriedPositions, decorateEdge, designWarnings, duplicateNode, fromFlow, newBoundaryNode, newComponentNode, newNoteNode, refitBoundaries, toFlow, type AddKind, type ComponentNodeData, type FlowEdge, type FlowNode } from './designModel';
+import { designWarnings, fromFlow, toFlow } from './designModel';
+import { useDesignCanvas, type CanvasSelection } from './useDesignCanvas';
 import { PanelResizer, usePanelWidth } from './PanelResizer';
 import { SolutionView } from './SolutionView';
-import type { EdgePatch } from './CanvasEditor';
 import { Inspector } from './Inspector';
 import { JudgesPanel } from './JudgesPanel';
 import { MermaidPanel } from './MermaidPanel';
@@ -44,16 +41,11 @@ export function WorkspacePage() {
   return <ReactFlowProvider><Workspace key={sessionId} initial={loaded.data} /></ReactFlowProvider>;
 }
 
-type SelectionState = { nodeId?: string; edgeId?: string };
-
 function Workspace({ initial }: { initial: WorkspaceData }) {
   const { session, problem } = initial;
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { fitView } = useReactFlow();
-  const initialFlow = useMemo(() => toFlow(session.design), [session.design]);
-  const [nodes, setNodes] = useState<FlowNode[]>(initialFlow.nodes);
-  const [edges, setEdges] = useState<FlowEdge[]>(initialFlow.edges);
   const [notes, setNotes] = useState(session.design.notes);
   const [mermaid, setMermaid] = useState(session.design.mermaid);
   const [mermaidWarnings, setMermaidWarnings] = useState<string[]>([]);
@@ -61,7 +53,6 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
   const [savedRevision, setSavedRevision] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [selection, setSelection] = useState<SelectionState>({});
   const [overlay, setOverlay] = useState<ChaosResult | null>(null);
   const [runs, setRuns] = useState(initial.runs);
   const [chaosRunning, setChaosRunning] = useState(false);
@@ -76,17 +67,28 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
   const [leftTab, setLeftTab] = useState<'brief' | 'notes'>('brief');
   const [leftOpen, setLeftOpen] = useState(() => window.innerWidth > 1100);
 
+  // Declared before the canvas so it can report changes to it.
+  const touch = useCallback(() => {
+    setRevision((value) => value + 1);
+    setOverlay(null);
+  }, []);
+  const canvas = useDesignCanvas(session.design, locale, touch);
+  const { nodes, edges, setNodes, setEdges, selection, setSelection, onNodeChange, onEdgeChange, onDelete } = canvas;
+  const onAdd: typeof canvas.editorProps.onAdd = (kind, position, variant) => {
+    canvas.editorProps.onAdd(kind, position, variant);
+    if (kind !== 'note') setRightTab((tab) => tab === 'judges' ? 'inspect' : tab);
+  };
+  const onInspect = (target: CanvasSelection, reveal: boolean) => {
+    canvas.editorProps.onInspect(target);
+    if (reveal) setRightTab('inspect');
+  };
+
   const latest = useRef({ nodes, edges, notes, mermaid, revision });
   latest.current = { nodes, edges, notes, mermaid, revision };
 
   const currentDesign = useCallback((): Design => {
     const snapshot = latest.current;
     return { ...fromFlow(snapshot.nodes, snapshot.edges), notes: snapshot.notes, mermaid: snapshot.mermaid };
-  }, []);
-
-  const touch = useCallback(() => {
-    setRevision((value) => value + 1);
-    setOverlay(null);
   }, []);
 
   const [saver] = useState(() => createSaver({
@@ -123,113 +125,6 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [save]);
-
-  const onNodesChange = useCallback((changes: NodeChange<FlowNode>[]) => {
-    setNodes((current) => {
-      // Dragging a boundary takes its contents along. Resizing also moves it, but carries no `dragging` flag.
-      const moves = new Map(changes.flatMap((change) => change.type === 'position' && change.dragging !== undefined && change.position ? [[change.id, change.position] as const] : []));
-      const carried = carriedPositions(current, moves);
-      const next = applyNodeChanges(changes, current);
-      return carried.size ? next.map((node) => carried.has(node.id) ? { ...node, position: carried.get(node.id)! } : node) : next;
-    });
-    // While dragging only the positions move; mark the design dirty once, when the drag ends.
-    if (changes.some((change) => change.type === 'dimensions' ? change.resizing === false : change.type !== 'select' && !(change.type === 'position' && change.dragging))) touch();
-  }, [touch]);
-
-  const onEdgesChange = useCallback((changes: EdgeChange<FlowEdge>[]) => {
-    setEdges((current) => applyEdgeChanges(changes, current));
-    if (changes.some((change) => change.type !== 'select')) touch();
-  }, [touch]);
-
-  const onConnect = useCallback((connection: Connection) => {
-    if (connection.source === connection.target) return;
-    setEdges((current) => addEdge(decorateEdge({ ...connection, id: `e-${crypto.randomUUID().slice(0, 8)}`, data: {} }), current));
-    touch();
-  }, [touch]);
-
-  /** `variant` is the technology of a component, or the type of a boundary. */
-  const onAdd = useCallback((kind: AddKind, position: { x: number; y: number }, variant?: string) => {
-    setNodes((current) => [...current.map((node) => node.selected ? { ...node, selected: false } : node), kind === 'note' ? newNoteNode(position)
-      : kind === 'boundary' ? newBoundaryNode((variant ?? 'boundary') as BoundaryType, position, current, locale)
-        : newComponentNode(kind, position, current, variant)]);
-    setEdges((current) => current.map((edge) => edge.selected ? { ...edge, selected: false } : edge));
-    if (kind !== 'note') setRightTab((tab) => tab === 'judges' ? 'inspect' : tab);
-    touch();
-  }, [touch, locale]);
-
-  const onNodeChange = useCallback((id: string, patch: Partial<ComponentNodeData>) => {
-    setNodes((current) => current.map((node) => {
-      if (node.id !== id) return node;
-      if (node.type !== 'component') return { ...node, data: { ...node.data, ...patch } } as FlowNode;
-      // A technology and its options only make sense for the kind they were picked for.
-      const kindChanged = patch.kind !== undefined && patch.kind !== node.data.kind;
-      return { ...node, data: { ...node.data, ...(kindChanged ? { tech: undefined, config: undefined } : {}), ...patch } };
-    }));
-    touch();
-  }, [touch]);
-
-  const onDuplicate = useCallback((nodeId: string) => {
-    setNodes((current) => {
-      const original = current.find((node) => node.id === nodeId);
-      if (!original) return current;
-      return [...current.map((node) => node.selected ? { ...node, selected: false } : node), duplicateNode(original, current)];
-    });
-    touch();
-  }, [touch]);
-
-  const onDisconnect = useCallback((nodeId: string) => {
-    setEdges((current) => current.filter((edge) => edge.source !== nodeId && edge.target !== nodeId));
-    touch();
-  }, [touch]);
-
-  const onInspect = useCallback(({ nodeId, edgeId }: SelectionState, reveal: boolean) => {
-    setNodes((current) => current.map((node) => node.selected === (node.id === nodeId) ? node : { ...node, selected: node.id === nodeId }));
-    setEdges((current) => current.map((edge) => edge.selected === (edge.id === edgeId) ? edge : { ...edge, selected: edge.id === edgeId }));
-    setSelection({ nodeId, edgeId });
-    if (reveal) setRightTab('inspect');
-  }, []);
-
-  const onEdgeChange = useCallback((id: string, patch: EdgePatch) => {
-    setEdges((current) => current.map((edge) => {
-      if (edge.id !== id) return edge;
-      const protocol = patch.protocol === undefined ? edge.data?.protocol : patch.protocol ?? undefined;
-      const next = decorateEdge({ ...edge, label: patch.label ?? edge.label, data: { ...edge.data, async: patch.async ?? edge.data?.async, protocol } });
-      return patch.reverse ? { ...next, source: edge.target, target: edge.source, sourceHandle: undefined, targetHandle: undefined } : next;
-    }));
-    touch();
-  }, [touch]);
-
-  const onLayout = useCallback(() => {
-    setNodes((current) => {
-      const components = current.filter((node) => node.type === 'component');
-      const positions = layeredLayout(components.map((node) => node.id), latest.current.edges);
-      const notes = current.filter((node) => node.type === 'note');
-      const bottom = Math.max(0, ...[...positions.values()].map((position) => position.y)) + 160;
-      return refitBoundaries(current, current.map((node) => node.type === 'component' ? { ...node, position: positions.get(node.id) ?? node.position }
-        : node.type === 'note' ? { ...node, position: { x: notes.indexOf(node) * 240, y: bottom } } : node));
-    });
-    touch();
-    window.setTimeout(() => void fitView({ padding: 0.25, minZoom: 0.65, maxZoom: 1.15, duration: 300 }), 50);
-  }, [fitView, touch]);
-
-  const onDelete = useCallback(({ nodeId, edgeId }: SelectionState) => {
-    if (nodeId) {
-      setNodes((current) => current.filter((node) => node.id !== nodeId));
-      setEdges((current) => current.filter((edge) => edge.source !== nodeId && edge.target !== nodeId));
-    }
-    if (edgeId) setEdges((current) => current.filter((edge) => edge.id !== edgeId));
-    setSelection({});
-    touch();
-  }, [touch]);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const typing = event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]');
-      if (!typing && selection.nodeId && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd') { event.preventDefault(); onDuplicate(selection.nodeId); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [selection.nodeId, onDuplicate]);
 
   const selectedNode = nodes.find((node) => node.id === selection.nodeId);
   const selectedEdge = edges.find((edge) => edge.id === selection.edgeId);
@@ -344,11 +239,7 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
 
         <main className="workspace-center">
           {centerTab === 'canvas' ? (
-            <CanvasEditor
-              nodes={nodes} edges={edges} overlay={overlay} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onAdd={onAdd}
-              onSelectionChange={setSelection} onLayout={onLayout} onNodeChange={onNodeChange} onEdgeChange={onEdgeChange} onDelete={onDelete}
-              onDuplicate={onDuplicate} onDisconnect={onDisconnect} onInspect={onInspect}
-            />
+            <CanvasEditor {...canvas.editorProps} overlay={overlay} onAdd={onAdd} onInspect={onInspect} />
           ) : centerTab === 'solution' ? (
             <SolutionView problemId={problem.id} revealed={solutionRevealed} onReveal={() => setSolutionRevealed(true)} />
           ) : (

@@ -268,7 +268,14 @@ export interface ErrorResponse {
   };
 }
 
-export type ProviderId = 'openai' | 'anthropic' | 'gemini' | 'xai' | 'ollama' | 'azure-openai';
+export type ApiProviderId = 'openai' | 'anthropic' | 'gemini' | 'xai' | 'ollama' | 'azure-openai';
+/** A provider reached through its command-line tool, with the user's own login. */
+export type CliProviderId = 'claude-cli' | 'codex-cli' | 'gemini-cli';
+export type ProviderId = ApiProviderId | CliProviderId;
+export const isCliProvider = (id: string): id is CliProviderId => id.endsWith('-cli');
+export interface CliStatus { id: CliProviderId; label: string; installed: boolean; version: string | null }
+/** Addresses of the voice services running on this computer. */
+export interface VoiceSettings { ttsUrl: string; sttUrl: string }
 export type JudgeRole = 'rigor' | 'pragmatic' | 'moderator';
 
 export interface ProviderStatus {
@@ -289,16 +296,21 @@ export interface JudgeAssignment { provider: ProviderId | null; model: string | 
 export interface PublicSettings {
   providers: ProviderStatus[];
   judges: Record<JudgeRole, JudgeAssignment>;
+  /** Who plays the interviewer, the coding assistant and the project grader. */
+  assistant: JudgeAssignment;
+  voice: VoiceSettings;
   samples: 1 | 3;
   hubUrl: string;
   secretsEncrypted: boolean;
 }
 
-export interface ProviderUpdate { apiKey?: string | null; baseUrl?: string | null; deployment?: string | null }
+export interface ProviderUpdate { apiKey?: string | null; baseUrl?: string | null; deployment?: string | null; enabled?: boolean }
 
 export interface SettingsUpdate {
   providers?: Partial<Record<ProviderId, ProviderUpdate>>;
   judges?: Partial<Record<JudgeRole, JudgeAssignment>>;
+  assistant?: JudgeAssignment;
+  voice?: Partial<VoiceSettings>;
   samples?: 1 | 3;
   hubUrl?: string;
 }

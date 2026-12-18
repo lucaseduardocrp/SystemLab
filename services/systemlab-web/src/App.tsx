@@ -1,6 +1,13 @@
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { Compass } from 'lucide-react';
 import { TopBar } from './components/TopBar';
+import { DsaListPage } from './features/dsa/DsaListPage';
+import { DsaProblemPage } from './features/dsa/DsaProblemPage';
+import { InterviewRoomPage } from './features/interview/InterviewRoomPage';
+import { InterviewSetupPage } from './features/interview/InterviewSetupPage';
+import { ProjectRoomPage } from './features/projects/ProjectRoomPage';
+import { ProjectsPage } from './features/projects/ProjectsPage';
+import { SkillsPage } from './features/skills/SkillsPage';
 import { buttonClass, EmptyState } from './components/ui';
 import { useI18n } from './i18n';
 import { EvaluationPage } from './pages/EvaluationPage';
@@ -15,7 +22,8 @@ import { WorkspacePage } from './workspace/WorkspacePage';
 function App() {
   const { t } = useI18n();
   const { pathname } = useLocation();
-  const inWorkspace = /^\/sessions\/[^/]+$/.test(pathname);
+  // These screens fill the window and scroll inside their own panes.
+  const inWorkspace = /^\/(sessions|dsa|projects|interview)\/[^/]+$/.test(pathname);
   return (
     <div className={`app${inWorkspace ? ' app-workspace' : ''}`}>
       <TopBar />
@@ -25,6 +33,13 @@ function App() {
         <Route path="/sessions" element={<SessionsPage />} />
         <Route path="/sessions/:sessionId" element={<WorkspacePage />} />
         <Route path="/evaluations/:evaluationId" element={<EvaluationPage />} />
+        <Route path="/dsa" element={<DsaListPage />} />
+        <Route path="/dsa/:problemId" element={<DsaProblemPage />} />
+        <Route path="/projects" element={<ProjectsPage />} />
+        <Route path="/projects/:roundId" element={<ProjectRoomPage />} />
+        <Route path="/interview" element={<InterviewSetupPage />} />
+        <Route path="/interview/:interviewId" element={<InterviewRoomPage />} />
+        <Route path="/skills" element={<SkillsPage />} />
         <Route path="/learn" element={<LearnPage />} />
         <Route path="/learn/:slug" element={<ArticlePage />} />
         <Route path="/hub" element={<HubPage />} />

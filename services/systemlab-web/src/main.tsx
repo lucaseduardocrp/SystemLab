@@ -4,6 +4,7 @@ import { BrowserRouter, useLocation } from 'react-router-dom';
 import App from './App';
 import { I18nProvider } from './i18n';
 import './styles.css';
+import './features/features.css';
 
 function ScrollToTop() {
   const { pathname } = useLocation();

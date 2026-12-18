@@ -1,4 +1,8 @@
 import { Module } from '@nestjs/common';
+import { AiController } from './ai/ai.controller';
+import { RecordsController } from './records/records.controller';
+import { VoiceController } from './voice/voice.controller';
+import { VoiceService } from './voice/voice.service';
 import { APP_CONFIG, loadConfig } from './config/app-config';
 import { ContentService } from './content/content.service';
 import { HubController } from './content/hub.controller';
@@ -12,7 +16,7 @@ import { WorkbenchController } from './workbench.controller';
 import { WorkbenchService } from './workbench.service';
 
 @Module({
-  controllers: [HealthController, WorkbenchController, SettingsController, HubController],
+  controllers: [HealthController, WorkbenchController, SettingsController, HubController, AiController, RecordsController, VoiceController],
   providers: [
     { provide: APP_CONFIG, useFactory: loadConfig },
     PostgresService,
@@ -21,6 +25,7 @@ import { WorkbenchService } from './workbench.service';
     ContentService,
     HubService,
     WorkbenchService,
+    VoiceService,
   ],
 })
 export class AppModule {}

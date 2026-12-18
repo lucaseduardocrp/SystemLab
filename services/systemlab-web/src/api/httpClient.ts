@@ -9,7 +9,7 @@ import type { ApiClient, HubListing, ProviderTestResult } from './types';
 /** Fired after settings are saved so indicators such as the top bar can refresh. */
 export const SETTINGS_CHANGED_EVENT = 'systemlab:settings-changed';
 
-const apiBase = import.meta.env.VITE_API_BASE_URL ?? '/api';
+export const apiBase = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number, readonly details: Record<string, unknown> | null = null) {
@@ -17,7 +17,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${apiBase}${path}`, { ...init, headers: { 'Content-Type': 'application/json', 'Accept-Language': getLocale(), ...init?.headers } });

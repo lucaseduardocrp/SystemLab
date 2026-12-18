@@ -33,7 +33,7 @@ function LanguageSwitch() {
 }
 
 export function TopBar() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const health = useAsync(() => api.getHealth(), []);
   const { reload } = health;
   useEffect(() => {
@@ -54,6 +54,10 @@ export function TopBar() {
         <Logo />
         <nav className="topnav" aria-label={t.topbar.navigation}>
           <NavLink to="/" end>{t.topbar.library}</NavLink>
+          <NavLink to="/dsa">DSA</NavLink>
+          <NavLink to="/projects">{locale === 'en' ? 'Projects' : 'Projetos'}</NavLink>
+          <NavLink to="/interview">{locale === 'en' ? 'Interview' : 'Entrevista'}</NavLink>
+          <NavLink to="/skills">{locale === 'en' ? 'Skills' : 'Habilidades'}</NavLink>
           <NavLink to="/learn">{t.topbar.learn}</NavLink>
           <NavLink to="/hub">{t.topbar.hub}</NavLink>
           <NavLink to="/sessions">{t.topbar.sessions}</NavLink>
