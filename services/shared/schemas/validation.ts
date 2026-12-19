@@ -106,7 +106,7 @@ export const aiJsonSchema = z.object({
   schema: z.record(z.unknown()),
   schemaName: z.string().regex(/^[a-z_]{1,64}$/),
 }).strict();
-export const recordKindSchema = z.enum(['interview', 'project-run', 'dsa-progress']);
+export const recordKindSchema = z.enum(['interview', 'project-run', 'dsa-progress', 'track-progress']);
 export const recordIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,80}$/);
 export const recordBodySchema = z.record(z.unknown());
 export const speechSchema = z.object({ text: z.string().trim().min(1).max(600), locale: z.enum(['pt-BR', 'en']) }).strict();

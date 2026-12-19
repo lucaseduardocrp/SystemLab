@@ -6,7 +6,7 @@ export interface SkillScore { id: string; score: number; note?: string }
 /** One finished piece of practice and what it showed. */
 export interface SkillRound {
   at: string;
-  source: 'interview' | 'project' | 'dsa';
+  source: 'interview' | 'project' | 'dsa' | 'track';
   title: string;
   scores: SkillScore[];
 }

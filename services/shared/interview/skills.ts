@@ -51,6 +51,16 @@ export const skillAreas: SkillArea[] = [
     skill('search-sorting', 'Search & sorting', 'Busca e ordenação'),
     skill('dp-graphs', 'DP & graphs', 'PD e grafos'),
   ]),
+  // One per study track, with the id of its module.
+  area('fundamentals', 'Study tracks', 'Trilhas', [
+    skill('networks-http', 'Networks & HTTP', 'Redes e HTTP'),
+    skill('processors-concurrency', 'Concurrency', 'Concorrência'),
+    skill('transactions-acid', 'Transactions', 'Transações'),
+    skill('scalability-lb', 'Scalability', 'Escalabilidade'),
+    skill('system-architecture', 'Architecture', 'Arquitetura'),
+    skill('distributed-transactions', 'Sagas', 'Sagas'),
+    skill('monolith-migration', 'Migration', 'Migração'),
+  ]),
 ];
 
 /** The areas a system design interview can give evidence about. */

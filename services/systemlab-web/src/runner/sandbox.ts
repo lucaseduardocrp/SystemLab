@@ -142,7 +142,7 @@ async function runTests(files: Record<string, string>, testFiles: string[]): Pro
   return { type: 'tests', results, logs: logs.lines };
 }
 
-function runCases(request: Extract<RunRequest, { type: 'cases' }>): CasesResponse {
+async function runCases(request: Extract<RunRequest, { type: 'cases' }>): Promise<CasesResponse> {
   const logs = collectLogs();
   let solve: (...args: unknown[]) => unknown;
   try {
@@ -153,18 +153,23 @@ function runCases(request: Extract<RunRequest, { type: 'cases' }>): CasesRespons
   } catch (error) {
     return { type: 'cases', results: [], error: (error as Error).message };
   }
-  const results = request.cases.map(({ args, expected }): CaseResult => {
+  const results: CaseResult[] = [];
+  // One at a time, so each case keeps its own logs.
+  for (const { args, expected } of request.cases) {
+    results.push(await (async (): Promise<CaseResult> => {
     const from = logs.lines.length;
     const started = performance.now();
     const outcome = (result: Pick<CaseResult, 'passed' | 'actual' | 'error'>): CaseResult => ({ ...result, args, expected, logs: logs.lines.slice(from), ms: performance.now() - started });
     try {
       // A copy, so a solution that sorts its input in place does not change the case.
-      const actual = solve(...structuredClone(args));
+      // A solution may return a promise.
+      const actual = await solve(...structuredClone(args));
       return outcome({ actual, passed: request.unordered ? deepEqual(canonical(actual), canonical(expected)) : deepEqual(actual, expected) });
     } catch (error) {
       return outcome({ passed: false, error: (error as Error).message ?? String(error) });
     }
-  });
+    })());
+  }
   return { type: 'cases', results };
 }
 

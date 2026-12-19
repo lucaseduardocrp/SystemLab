@@ -16,12 +16,13 @@
 
 ## Interview practice
 
-Four more screens prepare the rest of an interview loop.
+Five more screens prepare the rest of an interview loop.
 
+- **Tracks** — seven study modules from junior to senior (networks and HTTP, concurrency, transactions, scalability and load balancing, architecture, distributed transactions, monolith migration), in Portuguese and English: lessons with a quiz each, a module test, code challenges with hidden cases, and links to project rounds and design problems.
 - **DSA** — 12 algorithm problems with statement, solution write-up, your own notes, a code editor (JavaScript or TypeScript), example and custom test cases, submissions, a step-by-step visualisation that accepts custom input, and an assistant that can hint, explain and debug.
-- **Projects** — three fictional work scenarios in a small multi-file codebase, run as a timed round: orientation, fix a bug, extend, a late twist and a debrief. You may use the AI assistant and apply what it suggests. The report combines hidden tests with a graded rubric (verification, understanding, driving the assistant, code quality).
+- **Projects** — nine fictional work scenarios in a small multi-file codebase, run as a timed round: orientation, fix a bug, extend, a late twist and a debrief. You may use the AI assistant and apply what it suggests. The report combines hidden tests with a graded rubric (verification, understanding, driving the assistant, code quality).
 - **Interview** — a system design interview that works like a call. Choose a problem (or be surprised), 15, 30 or 45 minutes, a real interview or practice with explanations, and voice or text. The interviewer sees the whiteboard you draw on, moves through five stages, and can be interrupted by talking over it. The report scores each stage.
-- **Skills** — a graph of 24 skills computed from your interviews, project rounds and solved problems, showing what is strong, slipping or only seen once.
+- **Skills** — a graph of 31 skills computed from your interviews, project rounds, solved problems and study tracks, showing what is strong, slipping or only seen once.
 
 Your code only runs in your own browser, in a Web Worker with network access removed. The server never executes it.
 

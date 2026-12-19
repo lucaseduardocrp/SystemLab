@@ -5,6 +5,8 @@ import type { SkillRound, SkillScore } from '@shared/interview/compute';
 import type { Locale } from '@shared/i18n/locale';
 import { projectRubric, projectScenario, type ProjectCriterion } from '@shared/projects';
 import { dsaRecords, type DsaProgress } from '../dsa/progress';
+import { trackModule } from '@shared/tracks';
+import { trackRecords, type TrackProgress } from '../tracks/progress';
 import { interviewRecords, type InterviewRecord } from '../interview/records';
 import { projectRecords, type ProjectRound } from '../projects/records';
 
@@ -27,7 +29,22 @@ export function dsaScore(progress: DsaProgress): number | null {
   return Math.max(40, 100 - progress.hintsShown * 10 - failed * 5 - (progress.revealed ? 30 : 0));
 }
 
-export function skillRounds(history: { interviews: InterviewRecord[]; projects: ProjectRound[]; dsa: DsaProgress[] }, locale: Locale): SkillRound[] {
+/** Each test taken and each challenge submitted is one round of the module's skill. */
+function trackRounds(progress: TrackProgress, locale: Locale): SkillRound[] {
+  const module = trackModule(progress.id);
+  if (!module) return [];
+  const round = (at: string, title: string, score: number): SkillRound => ({ at, source: 'track', title, scores: [{ id: module.id, score }] });
+  const exams = progress.exams.map((exam) => round(exam.at, module.title[locale], exam.score));
+  const challenges = module.challenges.flatMap((challenge) => {
+    const own = progress.challenges[challenge.id];
+    if (!own?.at) return [];
+    const score = own.solved ? (own.revealed ? 70 : 100) : Math.round(((own.passed ?? 0) / Math.max(1, own.total ?? 1)) * 60);
+    return [round(own.at, challenge.title[locale], score)];
+  });
+  return [...exams, ...challenges];
+}
+
+export function skillRounds(history: { interviews: InterviewRecord[]; projects: ProjectRound[]; dsa: DsaProgress[]; tracks?: TrackProgress[] }, locale: Locale): SkillRound[] {
   const interviews = history.interviews.flatMap((record): SkillRound[] => record.report
     ? [{ at: record.finishedAt ?? record.startedAt, source: 'interview', title: record.problem.title, scores: record.report.skills }]
     : []);
@@ -43,10 +60,10 @@ export function skillRounds(history: { interviews: InterviewRecord[]; projects: 
     if (!problem || score === null) return [];
     return [{ at: progress.submissions.at(-1)!.at, source: 'dsa', title: problem.title[locale], scores: [{ id: topicSkill(problem.topics), score }] }];
   });
-  return [...interviews, ...projects, ...algorithms];
+  return [...interviews, ...projects, ...algorithms, ...(history.tracks ?? []).flatMap((progress) => trackRounds(progress, locale))];
 }
 
 export async function loadSkillRounds(locale: Locale): Promise<SkillRound[]> {
-  const [interviews, projects, dsa] = await Promise.all([interviewRecords.list(), projectRecords.list(), dsaRecords.list()]);
-  return skillRounds({ interviews, projects, dsa }, locale);
+  const [interviews, projects, dsa, tracks] = await Promise.all([interviewRecords.list(), projectRecords.list(), dsaRecords.list(), trackRecords.list()]);
+  return skillRounds({ interviews, projects, dsa, tracks }, locale);
 }

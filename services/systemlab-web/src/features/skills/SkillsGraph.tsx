@@ -26,11 +26,15 @@ function Pick({ selected, label, onPick, children }: { selected: boolean; label:
 export function SkillsGraph({ states, locale, selected, onSelect, you, title }: {
   states: Record<string, SkillState>; locale: Locale; selected: string; onSelect: (id: string) => void; you: string; title: string;
 }) {
-  const slice = (Math.PI * 2) / skillAreas.length;
+  // Each area gets a slice as wide as its number of skills, so the crowded ones do not overlap.
+  const step = (Math.PI * 2) / skillAreas.reduce((sum, area) => sum + area.skills.length, 0);
+  let start = -Math.PI / 2 - (skillAreas[0].skills.length * step) / 2;
   return (
     <svg className="skills-graph" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="group" aria-label={title}>
-      {skillAreas.map((area, areaIndex) => {
-        const angle = -Math.PI / 2 + areaIndex * slice;
+      {skillAreas.map((area) => {
+        const slice = area.skills.length * step;
+        const angle = start + slice / 2;
+        start += slice;
         const hub = at(angle, AREA_RADIUS);
         return (
           <g key={area.id}>

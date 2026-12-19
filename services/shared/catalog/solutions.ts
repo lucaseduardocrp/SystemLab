@@ -2,6 +2,7 @@ import { simulateChaos } from '../engine/chaos';
 import type { BoundaryType, CanvasEdge, CanvasNode, ComponentKind, Design } from '../types/entities';
 import { effectiveSpec } from './technologies';
 import { problems } from './problems';
+import { designChallenges } from './design-tracks';
 
 /**
  * Reference architectures for the built-in problems, drawn with the same components as the canvas.
@@ -18,7 +19,7 @@ export interface ReferenceSolution {
 type NodeRow = [id: string, kind: ComponentKind, column: number, row: number, label: string, tech: string, note: string];
 type BoundaryRow = [type: BoundaryType, label: string, members: string];
 
-interface Source {
+export interface Source {
   nodes: NodeRow[];
   /** "a>b" is a synchronous call, "a~b" asynchronous; an optional ":text" labels the connection. */
   edges: string[];
@@ -312,7 +313,7 @@ function sizeReplicas(problemId: string, nodes: CanvasNode[], edges: CanvasEdge[
 const cache = new Map<string, ReferenceSolution>();
 
 export function referenceSolution(problemId: string): ReferenceSolution | null {
-  const source = sources[problemId];
+  const source = sources[problemId] ?? designChallenges.find((item) => item.problem.id === problemId)?.solution;
   if (!source) return null;
   let solution = cache.get(problemId);
   if (!solution) cache.set(problemId, solution = build(problemId, source));

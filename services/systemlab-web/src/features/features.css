@@ -230,3 +230,32 @@
 .skill-history li { display: flex; justify-content: space-between; gap: 10px; }
 .skill-history small { display: block; color: var(--text-dim); }
 @media (max-width: 900px) { .skills-layout { grid-template-columns: 1fr; } }
+
+/* Study tracks */
+.track-tabs { margin-bottom: 16px; }
+.track-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; align-items: start; }
+.lesson-list { display: flex; flex-direction: column; gap: 2px; padding: 10px; position: sticky; top: 76px; }
+.lesson-list button { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); font-size: 13px; text-align: left; }
+.lesson-list button[aria-current] { background: var(--surface-3); color: var(--text); }
+.lesson-list .done { color: var(--success, #4ade80); flex: none; }
+.lesson-list .dot { width: 8px; height: 8px; margin: 0 3px; border: 1px solid var(--border-strong); border-radius: 50%; flex: none; }
+.lesson { min-width: 0; line-height: 1.6; }
+.lesson h2 { margin-top: 0; }
+.lesson pre { overflow-x: auto; }
+.quiz ol { padding-left: 20px; }
+.quiz li { margin-bottom: 20px; }
+.quiz-prompt p { margin: 0 0 8px; font-weight: 600; }
+.quiz-options { display: grid; gap: 6px; }
+.quiz-option { padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 14px; text-align: left; }
+.quiz-option:not(:disabled):hover { border-color: var(--accent); }
+.quiz-option.chosen { border-color: var(--accent); }
+.quiz-option.right { border-color: #4ade80; background: rgba(74, 222, 128, 0.1); }
+.quiz-option.wrong { border-color: #f87171; background: rgba(248, 113, 113, 0.1); }
+.quiz-why { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0 0; font-size: 13px; color: var(--text-muted); }
+.quiz-why svg { flex: none; margin-top: 3px; }
+.quiz-why.ok svg, .quiz-score.ok { color: #4ade80; }
+.quiz-why.error svg, .quiz-score.error { color: #f87171; }
+.quiz-footer { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.card-link .meter { display: block; }
+@media (max-width: 800px) { .track-layout { grid-template-columns: 1fr; } .lesson-list { position: static; } }
+

@@ -54,6 +54,7 @@ export function TopBar() {
         <Logo />
         <nav className="topnav" aria-label={t.topbar.navigation}>
           <NavLink to="/" end>{t.topbar.library}</NavLink>
+          <NavLink to="/tracks">{locale === 'en' ? 'Tracks' : 'Trilhas'}</NavLink>
           <NavLink to="/dsa">DSA</NavLink>
           <NavLink to="/projects">{locale === 'en' ? 'Projects' : 'Projetos'}</NavLink>
           <NavLink to="/interview">{locale === 'en' ? 'Interview' : 'Entrevista'}</NavLink>

@@ -8,6 +8,9 @@ import { InterviewSetupPage } from './features/interview/InterviewSetupPage';
 import { ProjectRoomPage } from './features/projects/ProjectRoomPage';
 import { ProjectsPage } from './features/projects/ProjectsPage';
 import { SkillsPage } from './features/skills/SkillsPage';
+import { ChallengePage } from './features/tracks/ChallengePage';
+import { TrackModulePage } from './features/tracks/TrackModulePage';
+import { TracksPage } from './features/tracks/TracksPage';
 import { buttonClass, EmptyState } from './components/ui';
 import { useI18n } from './i18n';
 import { EvaluationPage } from './pages/EvaluationPage';
@@ -23,7 +26,7 @@ function App() {
   const { t } = useI18n();
   const { pathname } = useLocation();
   // These screens fill the window and scroll inside their own panes.
-  const inWorkspace = /^\/(sessions|dsa|projects|interview)\/[^/]+$/.test(pathname);
+  const inWorkspace = /^\/(sessions|dsa|projects|interview)\/[^/]+$/.test(pathname) || /^\/tracks\/[^/]+\/challenges\//.test(pathname);
   return (
     <div className={`app${inWorkspace ? ' app-workspace' : ''}`}>
       <TopBar />
@@ -40,6 +43,9 @@ function App() {
         <Route path="/interview" element={<InterviewSetupPage />} />
         <Route path="/interview/:interviewId" element={<InterviewRoomPage />} />
         <Route path="/skills" element={<SkillsPage />} />
+        <Route path="/tracks" element={<TracksPage />} />
+        <Route path="/tracks/:moduleId" element={<TrackModulePage />} />
+        <Route path="/tracks/:moduleId/challenges/:challengeId" element={<ChallengePage />} />
         <Route path="/learn" element={<LearnPage />} />
         <Route path="/learn/:slug" element={<ArticlePage />} />
         <Route path="/hub" element={<HubPage />} />
