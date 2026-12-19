@@ -34,8 +34,15 @@ export interface Challenge {
   async?: boolean;
 }
 
+/** The subject a module belongs to. Modules without one are `systems`. */
+export type TrackArea = 'systems' | 'security';
+export const trackAreas: TrackArea[] = ['systems', 'security'];
+
 export interface TrackModule {
   id: string;
+  area?: TrackArea;
+  /** Exams the module prepares for. Set on certification-prep modules. */
+  certifications?: string[];
   level: TrackLevel;
   title: Localized;
   summary: Localized;

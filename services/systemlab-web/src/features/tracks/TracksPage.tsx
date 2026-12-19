@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { trackLevels, trackModules } from '@shared/tracks';
+import { trackAreaOf, trackAreas, trackLevels, trackModules } from '@shared/tracks';
 import { ErrorState, PageLoading } from '../../components/ui';
 import { useI18n } from '../../i18n';
 import { useMessages } from '../../lib/messages';
@@ -22,23 +22,34 @@ export function TracksPage() {
         <h1>{m.title} <span className="gradient-text">{m.titleAccent}</span></h1>
         <p className="hero-lead">{m.lead}</p>
       </header>
-      {trackLevels.map((level) => (
-        <section key={level} aria-label={m.levels[level]}>
-          <h2 className="section-title">{m.levels[level]}</h2>
-          <div className="card-grid">
-            {trackModules.filter((module) => module.level === level).map((module) => {
-              const percent = completion(module, byId.get(module.id));
-              return (
-                <Link key={module.id} to={`/tracks/${module.id}`} className="panel card-link" data-testid={`track-${module.id}`}>
-                  <header><h3>{module.title[locale]}</h3></header>
-                  <p className="muted small">{module.summary[locale]}</p>
-                  <span className="meter"><i style={{ width: `${percent}%` }} /></span>
-                  <footer><span className="mono-dim">{m.lessonsCount(module.lessons.length)} · {m.done(percent)}</span></footer>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
+      {trackAreas.map((area) => (
+        <div key={area} data-testid={`area-${area}`}>
+          <h2 className="area-title">{m.areas[area]}</h2>
+          <p className="muted">{m.areaLead[area]}</p>
+          {trackLevels.map((level) => {
+            const modules = trackModules.filter((module) => trackAreaOf(module) === area && module.level === level);
+            if (!modules.length) return null;
+            return (
+              <section key={level} aria-label={`${m.areas[area]} · ${m.levels[level]}`}>
+                <h3 className="section-title">{m.levels[level]}</h3>
+                <div className="card-grid">
+                  {modules.map((module) => {
+                    const percent = completion(module, byId.get(module.id));
+                    return (
+                      <Link key={module.id} to={`/tracks/${module.id}`} className="panel card-link" data-testid={`track-${module.id}`}>
+                        <header><h3>{module.title[locale]}</h3></header>
+                        <p className="muted small">{module.summary[locale]}</p>
+                        {module.certifications && <p className="cert-tags" data-testid="certifications">{module.certifications.map((name) => <span key={name}>{name}</span>)}</p>}
+                        <span className="meter"><i style={{ width: `${percent}%` }} /></span>
+                        <footer><span className="mono-dim">{m.lessonsCount(module.lessons.length)} · {m.done(percent)}</span></footer>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+        </div>
       ))}
     </div>
   );

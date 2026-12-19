@@ -26,3 +26,21 @@
 - [x] Unitários do catálogo (gabaritos, desafios, projetos)
 - [x] E2E Playwright
 - [x] README
+
+## Área de Cibersegurança (18 módulos, 93 aulas)
+- [x] `area` em `TrackModule`; página de trilhas agrupa por área e nível
+- [x] Júnior: fundamentos de segurança; criptografia e autenticação
+- [x] Pleno: segurança web; metodologia de pentest; segurança de redes; DevSecOps no pipeline
+- [x] Sênior: blue team e forense; segurança ofensiva avançada; engenharia segura e DevSecOps
+- [x] 16 desafios de código (lógica pura, tarefas defensivas/analíticas)
+- [x] 4 projetos: input-guard, auth-guard, log-hunter, pipeline-gate
+- [x] Área "Cibersegurança" no grafo de habilidades (8 habilidades)
+- Conteúdo educacional: ênfase em autorização, escopo e laboratórios legais; sem exploits armados.
+
+### DevSecOps, laboratórios e certificações
+- [x] Pleno: CI/CD e testes; IaC e nuvem segura
+- [x] Sênior: contêineres e Kubernetes; arquitetura DevSecOps
+- [x] Preparação para certificações (`certifications` no módulo, selos nos cards): Security+, eJPT/PNPT/OSCP/CEH, AWS/AZ-500/CCSK, CISSP/CISM, CKS/CSSLP/AZ-400/Terraform
+- [x] 13 laboratórios (projetos): dockerfile-lint, k8s-auditor, netpol-simulator, terraform-guard, sbom-gate, secret-scanner, canary-controller, iam-simulator, actions-hardener, pipeline-gate, input-guard, auth-guard, log-hunter
+- [x] 6 problemas de design no canvas (31–36): CI/CD seguro, segredos, supply chain, Kubernetes zero-trust, landing zone, telemetria de segurança
+- [x] 18 habilidades de segurança no grafo (49 no total)

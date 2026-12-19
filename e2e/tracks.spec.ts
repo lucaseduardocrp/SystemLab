@@ -3,7 +3,7 @@ import { expect, setCode, test } from './support/fixtures';
 test('reads a lesson, answers its questions and takes the test', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Tracks' }).click();
-  await expect(page.locator('.card-link')).toHaveCount(7);
+  await expect(page.locator('.card-link')).toHaveCount(25);
   await page.getByTestId('track-networks-http').click();
   await expect(page.getByRole('heading', { level: 2, name: 'The HTTP protocol' })).toBeVisible();
 
@@ -57,4 +57,18 @@ test('an async challenge and the practice links of a track', async ({ page }) =>
   await page.goto('/tracks/monolith-migration?tab=practice');
   await page.getByRole('button', { name: 'Start round' }).click();
   await expect(page).toHaveURL(/\/projects\/[\w-]+$/);
+});
+
+test('the cybersecurity area, its lessons and a challenge', async ({ page }) => {
+  await page.goto('/tracks');
+  await expect(page.getByTestId('area-security').locator('.card-link')).toHaveCount(18);
+  await page.getByTestId('track-web-app-security').click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Web application security');
+  await page.getByRole('tab', { name: 'Challenges' }).click();
+  await page.locator('.card-link').first().click();
+  await page.getByRole('button', { name: 'Show solution' }).click();
+  await setCode(page, (await page.getByTestId('solution-code').textContent())!);
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await expect(page.getByTestId('run-summary')).toContainText('cases passed');
+  await expect(page.locator('.workspace-title')).toContainText('Solved');
 });

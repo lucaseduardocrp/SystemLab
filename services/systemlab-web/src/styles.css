@@ -161,6 +161,10 @@ kbd { padding: 1px 5px; border: 1px solid var(--border-strong); border-radius: 4
 .panel-title { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); }
 .panel-label { display: block; margin-bottom: 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); }
 .section-title { display: flex; align-items: center; gap: 8px; margin: 40px 0 16px; font-size: 20px; font-weight: 700; }
+.cert-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.cert-tags span { padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+.area-title { margin: 48px 0 4px; font-size: 26px; font-weight: 800; }
+.area-title + .muted { margin: 0 0 4px; }
 .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .two-col.compact { gap: 12px; margin-top: 16px; }
 .three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }

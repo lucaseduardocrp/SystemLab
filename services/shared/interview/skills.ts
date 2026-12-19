@@ -61,6 +61,27 @@ export const skillAreas: SkillArea[] = [
     skill('distributed-transactions', 'Sagas', 'Sagas'),
     skill('monolith-migration', 'Migration', 'Migração'),
   ]),
+  // Cybersecurity: one per security module, with the id of its module.
+  area('security', 'Cybersecurity', 'Cibersegurança', [
+    skill('security-foundations', 'Security basics', 'Fundamentos de segurança'),
+    skill('crypto-authentication', 'Crypto & auth', 'Cripto e autenticação'),
+    skill('web-app-security', 'Web security', 'Segurança web'),
+    skill('pentest-methodology', 'Pentesting', 'Pentest'),
+    skill('network-security', 'Network security', 'Segurança de redes'),
+    skill('devsecops-pipeline', 'DevSecOps', 'DevSecOps'),
+    skill('blue-team-forensics', 'Blue team', 'Blue team e forense'),
+    skill('offensive-security', 'Offensive security', 'Segurança ofensiva'),
+    skill('secure-engineering', 'Secure engineering', 'Engenharia segura'),
+    skill('ci-cd-testing', 'CI/CD & testing', 'CI/CD e testes'),
+    skill('iac-cloud-security', 'IaC & cloud', 'IaC e nuvem'),
+    skill('container-k8s-security', 'Containers & K8s', 'Contêineres e K8s'),
+    skill('devsecops-architecture', 'DevSecOps architecture', 'Arquitetura DevSecOps'),
+    skill('cert-security-plus', 'Security+ prep', 'Prep. Security+'),
+    skill('cert-pentest', 'Pentest certs', 'Certs de pentest'),
+    skill('cert-cloud-security', 'Cloud security certs', 'Certs de nuvem'),
+    skill('cert-cissp', 'CISSP/CISM prep', 'Prep. CISSP/CISM'),
+    skill('cert-devsecops', 'DevSecOps certs', 'Certs DevSecOps'),
+  ]),
 ];
 
 /** The areas a system design interview can give evidence about. */

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { articles } from '@shared/catalog/articles';
 import { problems } from '@shared/catalog/problems';
 import { projectScenario } from '@shared/projects';
-import { moduleQuestions, trackLevels, trackModules } from '@shared/tracks';
+import { moduleQuestions, trackAreaOf, trackAreas, trackLevels, trackModules } from '@shared/tracks';
 import { execute, type CasesResponse } from '../../runner/sandbox';
 
 const run = async (code: string, functionName: string, cases: { args: unknown[]; expected: unknown }[]) =>
@@ -12,10 +12,13 @@ const filled = (text: { en: string; 'pt-BR': string }) => expect(Boolean(text.en
 
 describe('study tracks', () => {
   it('goes from junior to senior and covers the syllabus', () => {
-    const levels = trackModules.map((item) => trackLevels.indexOf(item.level));
-    expect(levels).toEqual([...levels].sort((a, b) => a - b));
-    expect(trackModules).toHaveLength(7);
-    expect(trackModules.flatMap((item) => item.lessons)).toHaveLength(33);
+    for (const area of trackAreas) {
+      const levels = trackModules.filter((item) => trackAreaOf(item) === area).map((item) => trackLevels.indexOf(item.level));
+      expect(levels).toEqual([...levels].sort((a, b) => a - b));
+    }
+    expect(trackModules.filter((item) => trackAreaOf(item) === 'systems')).toHaveLength(7);
+    expect(trackModules.filter((item) => trackAreaOf(item) === 'security')).toHaveLength(18);
+    expect(trackModules.flatMap((item) => item.lessons)).toHaveLength(33 + 93);
     unique(trackModules.map((item) => item.id));
     unique(trackModules.flatMap((item) => item.lessons.map((lesson) => lesson.id)));
     unique(trackModules.flatMap((item) => moduleQuestions(item).map((question) => question.id)));

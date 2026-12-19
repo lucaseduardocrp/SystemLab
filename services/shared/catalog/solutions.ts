@@ -3,6 +3,7 @@ import type { BoundaryType, CanvasEdge, CanvasNode, ComponentKind, Design } from
 import { effectiveSpec } from './technologies';
 import { problems } from './problems';
 import { designChallenges } from './design-tracks';
+import { devsecopsChallenges } from './design-devsecops';
 
 /**
  * Reference architectures for the built-in problems, drawn with the same components as the canvas.
@@ -313,7 +314,7 @@ function sizeReplicas(problemId: string, nodes: CanvasNode[], edges: CanvasEdge[
 const cache = new Map<string, ReferenceSolution>();
 
 export function referenceSolution(problemId: string): ReferenceSolution | null {
-  const source = sources[problemId] ?? designChallenges.find((item) => item.problem.id === problemId)?.solution;
+  const source = sources[problemId] ?? [...designChallenges, ...devsecopsChallenges].find((item) => item.problem.id === problemId)?.solution;
   if (!source) return null;
   let solution = cache.get(problemId);
   if (!solution) cache.set(problemId, solution = build(problemId, source));

@@ -1,6 +1,7 @@
 import type { Problem } from '../types/entities';
 import { coreKeyPoints } from './key-points';
 import { designChallenges } from './design-tracks';
+import { devsecopsChallenges } from './design-devsecops';
 
 const coreProblemData: Omit<Problem, 'keyPoints' | 'source'>[] = [
   {
@@ -214,4 +215,5 @@ const coreProblemData: Omit<Problem, 'keyPoints' | 'source'>[] = [
 ];
 
 /** Built-in problems. Installed hub packs are merged on top of these by `buildCatalog`. */
-export const problems: Problem[] = [...coreProblemData, ...designChallenges.map((item) => item.problem)].map((problem) => ({ ...problem, keyPoints: coreKeyPoints[problem.id] ?? designChallenges.find((item) => item.problem.id === problem.id)?.keyPoints ?? [], source: null }));
+const allDesignChallenges = [...designChallenges, ...devsecopsChallenges];
+export const problems: Problem[] = [...coreProblemData, ...allDesignChallenges.map((item) => item.problem)].map((problem) => ({ ...problem, keyPoints: coreKeyPoints[problem.id] ?? allDesignChallenges.find((item) => item.problem.id === problem.id)?.keyPoints ?? [], source: null }));

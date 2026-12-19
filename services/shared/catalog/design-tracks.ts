@@ -4,7 +4,7 @@
 import type { ComponentKind, Difficulty, KeyPoint, Problem } from '../types/entities';
 import type { Source } from './solutions';
 
-interface DesignChallenge {
+export interface DesignChallenge {
   problem: Omit<Problem, 'keyPoints' | 'source'>;
   keyPoints: KeyPoint[];
   solution: Source;
@@ -21,7 +21,7 @@ interface Options {
 
 const MINUTES: Record<Difficulty, number> = { Easy: 30, Medium: 45, Hard: 60 };
 
-const define = (o: Options): DesignChallenge => ({
+export const define = (o: Options): DesignChallenge => ({
   problem: {
     id: o.id, number: o.number, title: o.title, difficulty: o.difficulty, estimatedMinutes: MINUTES[o.difficulty], summary: o.summary, tags: o.tags,
     statement: o.statement, functionalRequirements: o.functional, nonFunctionalRequirements: o.nonFunctional,

@@ -56,12 +56,13 @@ function Module({ module, progress, update, flush, saveError }: ModuleProps) {
         <p className="eyebrow">{m.levels[module.level]}</p>
         <h1>{module.title[locale]}</h1>
         <p className="hero-lead">{module.summary[locale]}</p>
+        {module.certifications && <p className="cert-tags">{module.certifications.map((name) => <span key={name}>{name}</span>)}</p>}
         {saveError && <p className="form-error">{m.saveError}: {saveError}</p>}
       </header>
       <div className="track-tabs">
         <Tabs<Section>
           label={m.sections} value={section} onChange={(id) => setParams({ tab: id }, { replace: true })}
-          items={[{ id: 'lessons', label: m.lessons }, { id: 'test', label: m.test }, { id: 'challenges', label: m.challenges }, { id: 'practice', label: m.practice }]}
+          items={[{ id: 'lessons', label: m.lessons }, { id: 'test', label: m.test }, { id: 'challenges', label: m.challenges }, ...(module.projects.length || module.designProblems.length ? [{ id: 'practice' as const, label: m.practice }] : [])]}
         />
       </div>
 
@@ -130,7 +131,7 @@ function Practice({ module }: { module: TrackModule }) {
   return (
     <>
       {error && <ErrorState message={error} />}
-      <h2 className="section-title">{m.projects}</h2>
+      {module.projects.length > 0 && <h2 className="section-title">{m.projects}</h2>}
       <div className="card-grid">
         {module.projects.map((id) => projectScenario(id)!).map((scenario) => (
           <article key={scenario.id} className="panel card-link">
@@ -140,7 +141,7 @@ function Practice({ module }: { module: TrackModule }) {
           </article>
         ))}
       </div>
-      <h2 className="section-title">{m.design}</h2>
+      {module.designProblems.length > 0 && <h2 className="section-title">{m.design}</h2>}
       <div className="card-grid">
         {module.designProblems.map((id) => problems.find((problem) => problem.id === id)!).map((problem) => (
           <Link key={problem.id} to={`/problems/${problem.id}`} className="panel card-link" aria-label={problem.title}>
