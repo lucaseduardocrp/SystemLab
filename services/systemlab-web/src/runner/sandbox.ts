@@ -1,4 +1,7 @@
 import { transform } from 'sucrase';
+import { canonical, deepEqual, show } from '@shared/code/compare';
+
+export { canonical, deepEqual };
 
 /** Runs user code: virtual modules, a small test framework and function cases. Pure, so it is unit tested. */
 
@@ -19,15 +22,6 @@ const MAX_LOG_LINES = 100;
 function compile(code: string, file: string): string {
   return transform(code, { transforms: ['typescript', 'imports'], filePath: file, production: true }).code;
 }
-
-const show = (value: unknown): string => {
-  if (typeof value === 'string') return value;
-  try {
-    return JSON.stringify(value) ?? String(value);
-  } catch {
-    return String(value);
-  }
-};
 
 function collectLogs() {
   const lines: string[] = [];
@@ -61,24 +55,6 @@ function createLoader(files: Record<string, string>, globals: Record<string, unk
     return module.exports;
   };
   return load;
-}
-
-export function deepEqual(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-  if (a instanceof Map || b instanceof Map) return a instanceof Map && b instanceof Map && deepEqual([...a], [...b]);
-  if (a instanceof Set || b instanceof Set) return a instanceof Set && b instanceof Set && deepEqual([...a], [...b]);
-  const left = a as Record<string, unknown>;
-  const right = b as Record<string, unknown>;
-  const keys = Object.keys(left).filter((key) => left[key] !== undefined);
-  return keys.length === Object.keys(right).filter((key) => right[key] !== undefined).length && keys.every((key) => deepEqual(left[key], right[key]));
-}
-
-/** For answers whose order does not matter, at the top level and inside each item. */
-export function canonical(value: unknown): unknown {
-  if (!Array.isArray(value)) return value;
-  return value.map(canonical).sort((a, b) => show(a).localeCompare(show(b)));
 }
 
 function createExpect() {

@@ -1,11 +1,12 @@
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
-import { Settings } from 'lucide-react';
+import { Monitor, Moon, Settings, Sun } from 'lucide-react';
 import { localeNames, locales } from '@shared/i18n/locale';
 import { api } from '../api';
 import { SETTINGS_CHANGED_EVENT } from '../api/httpClient';
 import { useI18n } from '../i18n';
 import { useAsync } from '../lib/useAsync';
+import { themePreferences, useTheme, type ThemePreference } from '../theme/theme';
 
 const localeShort = { 'pt-BR': 'PT', en: 'EN' } as const;
 
@@ -32,7 +33,32 @@ function LanguageSwitch() {
   );
 }
 
+const themeIcons = { system: Monitor, light: Sun, dark: Moon } as const;
+
+function ThemeSwitch() {
+  const { t } = useI18n();
+  const { preference, setPreference } = useTheme();
+  const labels: Record<ThemePreference, string> = { system: t.meta.themeSystem, light: t.meta.themeLight, dark: t.meta.themeDark };
+  return (
+    <div className="lang-switch theme-switch" role="radiogroup" aria-label={t.meta.theme}>
+      {themePreferences.map((item) => {
+        const Icon = themeIcons[item];
+        return (
+          <button key={item} type="button" role="radio" aria-checked={preference === item} aria-label={labels[item]} className={preference === item ? 'active' : ''} title={labels[item]} onClick={() => setPreference(item)}>
+            <Icon size={14} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// The header exists only on the home page; every other screen is its own focus.
 export function TopBar() {
+  return useLocation().pathname === '/' ? <HomeHeader /> : null;
+}
+
+function HomeHeader() {
   const { t, locale } = useI18n();
   const health = useAsync(() => api.getHealth(), []);
   const { reload } = health;
@@ -66,6 +92,7 @@ export function TopBar() {
         <div className="topbar-right">
           {!health.loading && <Link to="/settings" className={`status-pill status-${judges.tone}`} title={judges.title}><i />{judges.label}</Link>}
           <span className="access-pill">{t.topbar.fullAccess}</span>
+          <ThemeSwitch />
           <LanguageSwitch />
           <NavLink to="/settings" className="icon-btn" aria-label={t.topbar.settings} title={t.topbar.settings}><Settings size={16} /></NavLink>
         </div>

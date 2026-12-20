@@ -3,6 +3,8 @@ import type {
   HealthResponse, HubPackEntry, InstalledPack, PackBundle, PracticeSession, ProblemDetail, ProblemSummary, ProviderId,
   PublicSettings, SessionSummary, SettingsUpdate,
 } from '../types';
+import type { FunctionSpec, ServerLanguage } from '@shared/code/languages';
+import type { CasesResponse } from '../runner/sandbox';
 
 export type HubPackStatus = 'available' | 'installed' | 'update';
 export interface HubListing {
@@ -12,10 +14,22 @@ export interface HubListing {
   packs: (HubPackEntry & { status: HubPackStatus; installedVersion: string | null })[];
   installed: InstalledPack[];
 }
+export type RuntimeStatus = { available: boolean; version?: string };
+/** Which toolchains the API found on this computer. */
+export type RuntimeReport = Record<ServerLanguage, RuntimeStatus>;
+export interface RunCasesRequest extends FunctionSpec {
+  language: ServerLanguage;
+  code: string;
+  cases: { args: unknown[]; expected: unknown }[];
+  unordered?: boolean;
+}
+
 export interface ProviderTestResult { ok: boolean; latencyMs: number; error?: string }
 
 export interface ApiClient {
   readonly mode: 'http' | 'local';
+  getRuntimes(): Promise<RuntimeReport>;
+  runCases(request: RunCasesRequest): Promise<CasesResponse>;
   getHealth(): Promise<HealthResponse>;
   listProblems(): Promise<CollectionResponse<ProblemSummary>>;
   getProblem(problemId: string): Promise<ProblemDetail>;

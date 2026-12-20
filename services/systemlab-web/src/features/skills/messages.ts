@@ -20,6 +20,21 @@ const en = {
   empty: 'Nothing to show yet. Do an interview, a project round or a problem and the graph fills in.',
   interview: 'Start an interview',
   graph: 'Skills graph',
+  views: { overview: 'Overview', map: 'Map' },
+  viewLabel: 'View',
+  filterLabel: 'Filter by status',
+  all: 'All',
+  nextTitle: 'Practise next',
+  nextNone: 'Nothing flagged. Keep the rounds coming.',
+  strongTitle: 'Strongest',
+  strongNone: 'No strong skill yet.',
+  testedShort: (count: number, total: number) => `${count}/${total} tested`,
+  noEvidence: 'Not tested',
+  noMatch: 'No skill matches this filter.',
+  backToOverall: 'Back to overall',
+  emptyTitle: 'Your map is still blank',
+  emptyLead: 'Every interview, project round, track challenge and solved problem scores the skills here. Start with any of them.',
+  start: { interview: 'Start an interview', dsa: 'Solve a problem', tracks: 'Take a track' },
 };
 
 const pt: typeof en = {
@@ -44,6 +59,21 @@ const pt: typeof en = {
   empty: 'Nada para mostrar ainda. Faça uma entrevista, uma rodada de projeto ou um problema e o grafo se preenche.',
   interview: 'Começar uma entrevista',
   graph: 'Grafo de habilidades',
+  views: { overview: 'Visão geral', map: 'Mapa' },
+  viewLabel: 'Visualização',
+  filterLabel: 'Filtrar por situação',
+  all: 'Todas',
+  nextTitle: 'Praticar em seguida',
+  nextNone: 'Nada em alerta. Continue com as rodadas.',
+  strongTitle: 'Mais fortes',
+  strongNone: 'Nenhuma habilidade forte ainda.',
+  testedShort: (count, total) => `${count}/${total} testadas`,
+  noEvidence: 'Não testada',
+  noMatch: 'Nenhuma habilidade com esse filtro.',
+  backToOverall: 'Voltar ao geral',
+  emptyTitle: 'Seu mapa ainda está em branco',
+  emptyLead: 'Cada entrevista, rodada de projeto, desafio de trilha e problema resolvido pontua as habilidades aqui. Comece por qualquer um.',
+  start: { interview: 'Começar uma entrevista', dsa: 'Resolver um problema', tracks: 'Fazer uma trilha' },
 };
 
 export const messages = { en, 'pt-BR': pt };

@@ -1,5 +1,5 @@
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
-import { Compass } from 'lucide-react';
+import { ArrowLeft, Compass } from 'lucide-react';
 import { TopBar } from './components/TopBar';
 import { DsaListPage } from './features/dsa/DsaListPage';
 import { DsaProblemPage } from './features/dsa/DsaProblemPage';
@@ -27,9 +27,12 @@ function App() {
   const { pathname } = useLocation();
   // These screens fill the window and scroll inside their own panes.
   const inWorkspace = /^\/(sessions|dsa|projects|interview)\/[^/]+$/.test(pathname) || /^\/tracks\/[^/]+\/challenges\//.test(pathname);
+  // Top-level list pages have no header; give them a way back home. Detail pages carry their own back link.
+  const listPage = /^\/(sessions|dsa|projects|interview|skills|tracks|learn|hub|settings)$/.test(pathname);
   return (
     <div className={`app${inWorkspace ? ' app-workspace' : ''}`}>
       <TopBar />
+      {listPage && <div className="container page-back"><Link to="/" className="back-link"><ArrowLeft size={14} />{t.topbar.home}</Link></div>}
       <Routes>
         <Route path="/" element={<LibraryPage />} />
         <Route path="/problems/:problemId" element={<ProblemPage />} />

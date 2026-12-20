@@ -1,0 +1,148 @@
+/*
+ * Light theme. Same token names as theme-dark.css; solid colours are one step
+ * deeper so text and tinted fills keep WCAG AA contrast on white surfaces.
+ */
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg: #f6f4fb;
+  --bg-elevated: #fbfaff;
+  --surface: #ffffff;
+  --surface-2: #f2eff9;
+  --surface-3: #e9e5f4;
+  --editor-bg: #fbfaff;
+  --glass: rgb(255 255 255 / 0.92);
+  --glass-panel: rgb(255 255 255 / 0.94);
+  --glass-bar: rgb(246 244 251 / 0.86);
+  --glass-inset: rgb(246 244 251 / 0.6);
+  --glass-raised: rgb(255 255 255 / 0.94);
+  --glass-raised-hi: rgb(251 250 255 / 0.98);
+  --node-bg: #ffffff;
+  --node-bg-hi: #f6f3fd;
+  --node-down-bg: #fbe4e4;
+  --node-down-bg-hi: #fdeeee;
+  --track: rgb(28 23 48 / 0.08);
+  --scrim: rgb(28 23 48 / 0.45);
+  --grid-line: rgb(124 58 237 / 0.06);
+  --selection: rgb(124 58 237 / 0.22);
+
+  /* Lines */
+  --border: #e1dcef;
+  --border-strong: #cbc4df;
+
+  /* Text */
+  --text: #1c1730;
+  --text-secondary: #38314f;
+  --text-muted: #5a5374;
+  --text-dim: #6e6888;
+  --on-accent: #fff;
+
+  /* Brand — accent (violet) */
+  --accent: #7c3aed;
+  --accent-soft: #6d28d9;
+  --accent-strong: #5b21b6;
+  --pink: #c026d3;
+  --accent-fg: #5b21b6;
+  --accent-fg-strong: #4c1d95;
+  --accent-bg-subtle: color-mix(in srgb, var(--accent) 6%, transparent);
+  --accent-bg: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-bg-strong: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent) 40%, transparent);
+  --accent-border-strong: color-mix(in srgb, var(--accent) 55%, transparent);
+
+  /* Status — pass / success */
+  --pass: #16a34a;
+  --pass-fg: #166534;
+  --pass-fg-strong: #14532d;
+  --pass-fg-vivid: #15803d;
+  --pass-bg-subtle: color-mix(in srgb, var(--pass) 7%, transparent);
+  --pass-bg: color-mix(in srgb, var(--pass) 10%, transparent);
+  --pass-bg-strong: color-mix(in srgb, var(--pass) 16%, transparent);
+  --pass-border: color-mix(in srgb, var(--pass) 45%, transparent);
+  --pass-border-strong: color-mix(in srgb, var(--pass) 60%, transparent);
+
+  /* Status — borderline / warning */
+  --borderline: #d97706;
+  --borderline-fg: #92400e;
+  --borderline-fg-strong: #78350f;
+  --borderline-fg-vivid: #b45309;
+  --borderline-bg-subtle: color-mix(in srgb, var(--borderline) 7%, transparent);
+  --borderline-bg: color-mix(in srgb, var(--borderline) 11%, transparent);
+  --borderline-bg-strong: color-mix(in srgb, var(--borderline) 18%, transparent);
+  --borderline-border: color-mix(in srgb, var(--borderline) 45%, transparent);
+  --borderline-border-strong: color-mix(in srgb, var(--borderline) 65%, transparent);
+  --caution: #ca8a04;
+  --caution-fg: #854d0e;
+
+  /* Status — fail / danger */
+  --fail: #dc2626;
+  --fail-fg: #b91c1c;
+  --fail-fg-strong: #991b1b;
+  --fail-fg-vivid: #dc2626;
+  --fail-bg-subtle: color-mix(in srgb, var(--fail) 6%, transparent);
+  --fail-bg: color-mix(in srgb, var(--fail) 9%, transparent);
+  --fail-bg-strong: color-mix(in srgb, var(--fail) 16%, transparent);
+  --fail-border: color-mix(in srgb, var(--fail) 40%, transparent);
+  --fail-border-strong: color-mix(in srgb, var(--fail) 60%, transparent);
+
+  /* Categorical hues */
+  --rose: #db2777;
+  --rose-fg: #9d174d;
+  --rose-bg: color-mix(in srgb, var(--rose) 9%, transparent);
+  --rose-bg-strong: color-mix(in srgb, var(--rose) 16%, transparent);
+  --rose-border: color-mix(in srgb, var(--rose) 45%, transparent);
+  --rose-border-strong: color-mix(in srgb, var(--rose) 60%, transparent);
+  --sky: #0284c7;
+  --sky-fg: #075985;
+  --sky-bg: color-mix(in srgb, var(--sky) 11%, transparent);
+  --teal: #0d9488;
+  --teal-bg: color-mix(in srgb, var(--teal) 11%, transparent);
+  --teal-border: color-mix(in srgb, var(--teal) 50%, transparent);
+  --indigo: #4f46e5;
+  --indigo-fg: #3730a3;
+  --indigo-bg: color-mix(in srgb, var(--indigo) 11%, transparent);
+  --slate: #64748b;
+  --slate-bg: color-mix(in srgb, var(--slate) 12%, transparent);
+
+  /* Canvas edges */
+  --edge-stroke: #7a7396;
+  --edge-stroke-hover: #4f4868;
+  --edge-async: #7c3aed;
+  --edge-async-hover: #5b21b6;
+  --edge-async-fg: #6d28d9;
+  --canvas-dot: #d3cde6;
+  --minimap-note: #f1d77a;
+  --minimap-node: #cfc7e6;
+
+  /* Elevation */
+  --shadow-node: 0 8px 20px -12px rgb(40 24 90 / 0.28);
+  --shadow-note: 0 12px 22px -12px rgb(40 24 90 / 0.3);
+  --shadow-popover: 0 18px 40px -16px rgb(40 24 90 / 0.35);
+  --shadow-menu: 0 18px 40px -12px rgb(40 24 90 / 0.3), 0 0 0 1px rgb(40 24 90 / 0.08);
+  --shadow-modal: 0 28px 64px -20px rgb(40 24 90 / 0.4), 0 0 0 1px rgb(40 24 90 / 0.08);
+  --shadow-side-panel: 20px 0 40px rgb(40 24 90 / 0.14);
+  --shadow-card-hover: 0 14px 36px -18px color-mix(in srgb, var(--accent) 45%, transparent);
+  --shadow-primary: 0 6px 22px -8px color-mix(in srgb, var(--accent) 55%, transparent);
+  --shadow-primary-hover: 0 8px 28px -6px color-mix(in srgb, var(--accent) 70%, transparent);
+  --glow-logo: 0 0 18px color-mix(in srgb, var(--accent) 25%, transparent);
+  --glow-pass-dot: 0 0 8px color-mix(in srgb, var(--pass) 60%, transparent);
+  --glow-fail-node: 0 0 22px -6px color-mix(in srgb, var(--fail) 50%, transparent);
+  --glow-fail-dot: 0 0 12px color-mix(in srgb, var(--fail) 60%, transparent);
+  --glow-warn-node: 0 0 18px -6px color-mix(in srgb, var(--borderline) 50%, transparent);
+  --glow-score-pass: drop-shadow(0 0 5px color-mix(in srgb, var(--pass) 35%, transparent));
+  --glow-score-warn: drop-shadow(0 0 5px color-mix(in srgb, var(--borderline) 35%, transparent));
+  --glow-score-fail: drop-shadow(0 0 5px color-mix(in srgb, var(--fail) 35%, transparent));
+
+  /* Rings */
+  --ring-border: inset 0 0 0 1px var(--border-strong);
+  --ring-accent-inset: inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+  --ring-accent-1: 0 0 0 1px var(--accent);
+  --ring-accent-2: 0 0 0 2px var(--accent);
+  --ring-accent-tint: 0 0 0 3px var(--accent-bg);
+  --ring-accent-soft: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  --ring-accent-strong: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+  --ring-accent-halo: 0 0 0 6px color-mix(in srgb, var(--accent) 14%, transparent);
+  --ring-pass: 0 0 0 2px var(--pass);
+  --ring-handle: 0 0 0 2px var(--accent-soft);
+}

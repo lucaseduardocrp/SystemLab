@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, CircleCheck, CircleX, Flag, FlaskConical, LoaderCircle, RotateCcw, SkipForward, Undo2 } from 'lucide-react';
 import { filesAddedAt, nextPhase, projectPhases, projectScenario, type ProjectScenario } from '@shared/projects';
@@ -54,8 +54,8 @@ function Room({ scenario, round, update, flush }: RoomProps) {
   const [gradeError, setGradeError] = useState<string | null>(null);
   const [chatTab, setChatTab] = useState<'interviewer' | 'assistant'>('interviewer');
   const [undo, setUndo] = useState<{ path: string; content: string } | null>(null);
-  const files = usePanelWidth('project-files', 210, 150, 360);
-  const chat = usePanelWidth('project-chat', 360, 280, 640);
+  const files = usePanelWidth('project-files', 210, 150, 360, '--left-width');
+  const chat = usePanelWidth('project-chat', 360, 280, 640, '--right-width');
   const finished = Boolean(round.report);
   const elapsed = useElapsed(Date.parse(round.phaseStartedAt), round.finishedAt ? Date.parse(round.finishedAt) : undefined);
   const path = selected in round.files ? selected : 'README.md';
@@ -145,7 +145,7 @@ function Room({ scenario, round, update, flush }: RoomProps) {
         </div>
       </div>
 
-      <div className="practice-body" style={{ '--left-width': `${files.width}px`, '--right-width': `${chat.width}px` } as CSSProperties}>
+      <div className="practice-body" style={{ ...files.style, ...chat.style }}>
         <aside className="side-panel left-panel">
           <PanelResizer panel={files} edge="right" label={m.resizeFiles} />
           <div className="side-scroll">

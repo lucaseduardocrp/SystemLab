@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, RefreshCw, TriangleAlert } from 'lucide-react';
 import { Button } from '../components/ui';
 import { useI18n } from '../i18n';
+import { readToken, useTheme, type ResolvedTheme } from '../theme/theme';
 
 interface MermaidPanelProps {
   source: string;
@@ -13,23 +14,24 @@ interface MermaidPanelProps {
 
 let mermaidReady: Promise<typeof import('mermaid').default> | null = null;
 
-function loadMermaid() {
-  mermaidReady ??= import('mermaid').then(({ default: mermaid }) => {
+// Configured again on every render pass so diagrams pick up the active theme's tokens.
+function loadMermaid(theme: ResolvedTheme) {
+  mermaidReady ??= import('mermaid').then(({ default: mermaid }) => mermaid);
+  return mermaidReady.then((mermaid) => {
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
       theme: 'base',
       fontFamily: 'Space Grotesk, system-ui, sans-serif',
       themeVariables: {
-        darkMode: true, background: '#0b0a14', primaryColor: '#1a1729', primaryTextColor: '#ece9f7', primaryBorderColor: '#7c3aed',
-        secondaryColor: '#151226', tertiaryColor: '#12101f', lineColor: '#8f89ab', textColor: '#ece9f7', edgeLabelBackground: '#12101f', fontSize: '14px',
+        darkMode: theme === 'dark', background: readToken('--bg'), primaryColor: readToken('--surface-2'), primaryTextColor: readToken('--text'), primaryBorderColor: readToken('--accent-strong'),
+        secondaryColor: readToken('--node-bg'), tertiaryColor: readToken('--surface'), lineColor: readToken('--edge-stroke'), textColor: readToken('--text'), edgeLabelBackground: readToken('--surface'), fontSize: '14px',
       },
       htmlLabels: false,
       flowchart: { curve: 'basis', padding: 14, htmlLabels: false, nodeSpacing: 40, rankSpacing: 60 },
     });
     return mermaid;
   });
-  return mermaidReady;
 }
 
 export function MermaidPanel({ source, onChange, onGenerateFromCanvas, onApplyToCanvas, warnings }: MermaidPanelProps) {
@@ -37,6 +39,7 @@ export function MermaidPanel({ source, onChange, onGenerateFromCanvas, onApplyTo
   const [svg, setSvg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const holder = useRef<HTMLDivElement>(null);
+  const { resolved } = useTheme();
   const baseId = useId().replace(/[^a-zA-Z0-9]/g, '');
   // Read through a ref so switching language does not re-render the diagram.
   const invalidSyntax = useRef(t.mermaid.invalid);
@@ -46,7 +49,7 @@ export function MermaidPanel({ source, onChange, onGenerateFromCanvas, onApplyTo
     if (!source.trim()) { setSvg(null); setError(null); return; }
     let active = true;
     const timer = window.setTimeout(() => {
-      void loadMermaid().then(async (mermaid) => {
+      void loadMermaid(resolved).then(async (mermaid) => {
         try {
           const rendered = await mermaid.render(`mmd${baseId}${Date.now()}`, source);
           if (active) { setSvg(rendered.svg); setError(null); }
@@ -56,7 +59,7 @@ export function MermaidPanel({ source, onChange, onGenerateFromCanvas, onApplyTo
       });
     }, 250);
     return () => { active = false; window.clearTimeout(timer); };
-  }, [source, baseId]);
+  }, [source, baseId, resolved]);
 
   // Mermaid sizes the viewBox from text measured off-screen, which can differ from the final render and
   // clip labels. Refit it to the real content and let small diagrams grow to fill the preview.

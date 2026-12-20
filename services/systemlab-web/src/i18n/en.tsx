@@ -5,9 +5,14 @@ export const en: Messages = {
   meta: {
     documentTitle: 'SystemLab · System Design Lab',
     language: 'Language',
+    theme: 'Theme',
+    themeSystem: 'System',
+    themeLight: 'Light',
+    themeDark: 'Dark',
   },
   common: {
     close: 'Close',
+    unavailable: 'unavailable',
     loading: 'Loading…',
     somethingWrong: 'Something went wrong',
     retry: 'Try again',
@@ -179,6 +184,8 @@ export const en: Messages = {
       <>Keys saved here are stored <b>unencrypted</b> in the local database. Set <code>SECRETS_KEY</code> in <code>.env</code> (any long passphrase) and save the keys again to store them encrypted.</>
     ) as ReactNode,
     providers: 'Providers',
+    configure: 'Configure',
+    configureTitle: (name) => `Configure ${name}`,
     providerNotes: {
       openai: 'Use the advanced URL for any OpenAI-compatible endpoint (LM Studio, vLLM, OpenRouter).',
       anthropic: 'Uses the official SDK with structured output.',

@@ -1,8 +1,13 @@
+import type { CodeLanguage } from '@shared/code/languages';
 import { PASS_SCORE, type TrackModule } from '@shared/tracks';
 import { recordCollection, type PracticeRecord } from '../../api/records';
 
 export interface ChallengeProgress {
+  /** TypeScript code (the original single-language field). */
   code?: string;
+  /** Language last used and the code kept for each of the others. */
+  language?: CodeLanguage;
+  codeBy?: Partial<Record<CodeLanguage, string>>;
   solved: boolean;
   revealed: boolean;
   /** The last submission. */

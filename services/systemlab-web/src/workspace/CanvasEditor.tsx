@@ -9,6 +9,8 @@ import { technologies, technologiesFor } from '@shared/catalog/technologies';
 import { boundarySpecs, boundaryTypes } from '@shared/catalog/boundaries';
 import { engineMessages } from '@shared/i18n/engine';
 import { useI18n } from '../i18n';
+import { useTheme } from '../theme/theme';
+import { readCanvasColors } from './canvasColors';
 import { Button } from '../components/ui';
 import { ContextMenu, type MenuEntry } from '../components/ContextMenu';
 import type { ChaosResult, ComponentKind } from '../types';
@@ -48,11 +50,13 @@ type MenuState = { x: number; y: number; items: MenuEntry[] } | null;
 export function CanvasEditor(props: CanvasEditorProps) {
   const { nodes, edges, overlay, onNodesChange, onEdgesChange, onConnect, onAdd, onSelectionChange, onLayout } = props;
   const { t, locale } = useI18n();
+  const { resolved } = useTheme();
+  const canvasColors = useMemo(() => readCanvasColors(resolved), [resolved]);
   const wrapper = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition, fitView } = useReactFlow();
   const [menu, setMenu] = useState<MenuState>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
-  const palette = usePanelWidth('palette', 204, 160, 420);
+  const palette = usePanelWidth('palette', 204, 160, 420, '--palette-width');
 
   const displayEdges = useMemo(() => {
     if (!overlay) return edges;
@@ -126,8 +130,8 @@ export function CanvasEditor(props: CanvasEditorProps) {
   };
 
   return (
-    <div className="canvas-shell">
-      <Palette onAdd={addAtCenter} width={palette.width} />
+    <div className="canvas-shell" style={palette.style}>
+      <Palette onAdd={addAtCenter} />
       <PanelResizer panel={palette} edge="right" label={t.canvas.resizePalette} />
       <div className="canvas" ref={wrapper} onDrop={onDrop} onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }}>
         <EdgeMarkers />
@@ -153,11 +157,11 @@ export function CanvasEditor(props: CanvasEditorProps) {
             minZoom={0.2}
             maxZoom={2}
             proOptions={{ hideAttribution: true }}
-            colorMode="dark"
+            colorMode={resolved}
           >
-            <Background variant={BackgroundVariant.Dots} gap={24} size={1.2} color="#2c2742" />
+            <Background variant={BackgroundVariant.Dots} gap={24} size={1.2} color={canvasColors.dot} />
             <Controls showInteractive={false} />
-            <MiniMap pannable zoomable nodeStrokeWidth={2} maskColor="rgba(11, 10, 20, 0.7)" nodeColor={(node) => node.type === 'note' ? '#5b4a1f' : node.type === 'boundary' ? 'rgba(129, 140, 248, 0.12)' : '#3b3459'} />
+            <MiniMap pannable zoomable nodeStrokeWidth={2} maskColor={canvasColors.mask} nodeColor={(node) => node.type === 'note' ? canvasColors.note : node.type === 'boundary' ? canvasColors.boundary : canvasColors.node} />
           </ReactFlow>
         </ChaosOverlayContext.Provider>
         <div className="canvas-toolbar">
@@ -184,7 +188,7 @@ export function CanvasEditor(props: CanvasEditorProps) {
 }
 
 /** Component palette: kinds by category, each expandable into concrete technologies, plus a search box. */
-function Palette({ onAdd, width }: { onAdd: (kind: AddKind, variant?: string) => void; width: number }) {
+function Palette({ onAdd }: { onAdd: (kind: AddKind, variant?: string) => void }) {
   const { t, locale } = useI18n();
   const catalogText = engineMessages(locale);
   const [query, setQuery] = useState('');
@@ -205,7 +209,7 @@ function Palette({ onAdd, width }: { onAdd: (kind: AddKind, variant?: string) =>
   }, [text, catalogText, locale]);
 
   return (
-    <aside className="palette" aria-label={t.canvas.palette} style={{ flexBasis: width }}>
+    <aside className="palette" aria-label={t.canvas.palette}>
       <label className="palette-search">
         <Search size={13} />
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.canvas.paletteSearch} aria-label={t.canvas.paletteSearchLabel} />

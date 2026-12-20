@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, safeStorage, session, shell } = require('electron');
 const { randomBytes } = require('node:crypto');
 const { existsSync, readFileSync, writeFileSync } = require('node:fs');
 const net = require('node:net');
@@ -120,10 +120,15 @@ async function start() {
   });
 
   registerVoiceIpc(origin);
+  // The page owns the theme (its tokens); the window only mirrors the choice so native UI and the window background match.
+  ipcMain.on('theme:set', (_event, { preference, background }) => {
+    if (['system', 'light', 'dark'].includes(preference)) nativeTheme.themeSource = preference;
+    if (typeof background === 'string') window?.setBackgroundColor(background);
+  });
   void voice.start();
 
   window = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 900, minHeight: 600, backgroundColor: '#0b0a14', show: false,
+    width: 1440, height: 900, minWidth: 900, minHeight: 600, show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs') },
   });
   window.once('ready-to-show', () => window.show());

@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ReactFlowProvider, useReactFlow } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
@@ -61,8 +61,8 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [centerTab, setCenterTab] = useState<'canvas' | 'mermaid' | 'solution'>('canvas');
   const [solutionRevealed, setSolutionRevealed] = useState(false);
-  const leftPanel = usePanelWidth('left', 300, 220, 640);
-  const rightPanel = usePanelWidth('right', 340, 260, 640);
+  const leftPanel = usePanelWidth('left', 300, 220, 640, '--left-width');
+  const rightPanel = usePanelWidth('right', 340, 260, 640, '--right-width');
   const [rightTab, setRightTab] = useState<'inspect' | 'chaos' | 'judges'>('inspect');
   const [leftTab, setLeftTab] = useState<'brief' | 'notes'>('brief');
   const [leftOpen, setLeftOpen] = useState(() => window.innerWidth > 1100);
@@ -214,7 +214,7 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
         </div>
       </div>
 
-      <div className={`workspace-body${leftOpen ? '' : ' left-closed'}`} style={{ '--left-width': `${leftPanel.width}px`, '--right-width': `${rightPanel.width}px` } as CSSProperties}>
+      <div className={`workspace-body${leftOpen ? '' : ' left-closed'}`} style={{ ...leftPanel.style, ...rightPanel.style }}>
         {leftOpen && (
           <aside className="side-panel left-panel">
             <PanelResizer panel={leftPanel} edge="right" label={t.workspace.resizeBrief} />
