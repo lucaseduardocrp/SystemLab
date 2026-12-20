@@ -12,7 +12,7 @@
 .chip-row { display: flex; flex-wrap: wrap; gap: var(--space-6); }
 
 /* Three panes: statement, editor, tools */
-.practice { height: calc(100vh - var(--topbar-height)); display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.practice { height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .practice-body { display: grid; grid-template-columns: min(var(--left-width, 340px), calc(100vw - var(--panel-center-min))) minmax(0, 1fr) min(var(--right-width, 400px), calc(100vw - var(--panel-center-min))); min-height: 0; }
 .practice-body > .left-panel { border-right: var(--border-width) solid var(--border); }
 .practice-body > .right-panel { border-left: var(--border-width) solid var(--border); }
@@ -244,7 +244,7 @@
 
 /* ===== Skills page ===== */
 .skills-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-16); align-items: start; }
-.skills-layout > .skill-panel { position: sticky; top: calc(var(--topbar-height) + var(--space-16)); }
+.skills-layout > .skill-panel { position: sticky; top: var(--space-16); }
 .skills-focus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-16); margin-bottom: var(--space-20); }
 .skills-focus .panel { padding: var(--space-16) var(--space-20); }
 .skills-focus .panel-label { margin-bottom: var(--space-10); }

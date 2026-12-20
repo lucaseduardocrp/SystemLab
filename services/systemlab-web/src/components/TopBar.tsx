@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
-import { House, Monitor, Moon, Settings, Sun } from 'lucide-react';
+import { Monitor, Moon, Settings, Sun } from 'lucide-react';
 import { localeNames, locales } from '@shared/i18n/locale';
 import { api } from '../api';
 import { SETTINGS_CHANGED_EVENT } from '../api/httpClient';
@@ -53,10 +53,13 @@ function ThemeSwitch() {
   );
 }
 
+// The header exists only on the home page; every other screen is its own focus.
 export function TopBar() {
+  return useLocation().pathname === '/' ? <HomeHeader /> : null;
+}
+
+function HomeHeader() {
   const { t, locale } = useI18n();
-  // The brand, the main navigation and the access badge belong to the home page; elsewhere the page itself is the focus.
-  const home = useLocation().pathname === '/';
   const health = useAsync(() => api.getHealth(), []);
   const { reload } = health;
   useEffect(() => {
@@ -74,8 +77,8 @@ export function TopBar() {
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        {home ? <Logo /> : <NavLink to="/" className="icon-btn" aria-label={t.topbar.home} title={t.topbar.home}><House size={16} /></NavLink>}
-        {home && <nav className="topnav" aria-label={t.topbar.navigation}>
+        <Logo />
+        <nav className="topnav" aria-label={t.topbar.navigation}>
           <NavLink to="/" end>{t.topbar.library}</NavLink>
           <NavLink to="/tracks">{locale === 'en' ? 'Tracks' : 'Trilhas'}</NavLink>
           <NavLink to="/dsa">DSA</NavLink>
@@ -85,10 +88,10 @@ export function TopBar() {
           <NavLink to="/learn">{t.topbar.learn}</NavLink>
           <NavLink to="/hub">{t.topbar.hub}</NavLink>
           <NavLink to="/sessions">{t.topbar.sessions}</NavLink>
-        </nav>}
+        </nav>
         <div className="topbar-right">
           {!health.loading && <Link to="/settings" className={`status-pill status-${judges.tone}`} title={judges.title}><i />{judges.label}</Link>}
-          {home && <span className="access-pill">{t.topbar.fullAccess}</span>}
+          <span className="access-pill">{t.topbar.fullAccess}</span>
           <ThemeSwitch />
           <LanguageSwitch />
           <NavLink to="/settings" className="icon-btn" aria-label={t.topbar.settings} title={t.topbar.settings}><Settings size={16} /></NavLink>
