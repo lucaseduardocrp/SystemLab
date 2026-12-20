@@ -1,4 +1,5 @@
 import type { DsaLanguage } from '@shared/dsa';
+import { preferredLanguage } from '../../lib/language';
 import type { ChatMessage } from '../../api/ai';
 import { recordCollection, type PracticeRecord } from '../../api/records';
 import type { CaseInput } from '../../runner/sandbox';
@@ -20,6 +21,6 @@ export interface DsaProgress extends PracticeRecord {
 export const dsaRecords = recordCollection<DsaProgress>('dsa-progress');
 
 export const newProgress = (id: string): DsaProgress => ({
-  id, updatedAt: new Date().toISOString(), language: 'javascript', code: {}, notes: '', solved: false, revealed: false,
+  id, updatedAt: new Date().toISOString(), language: preferredLanguage(), code: {}, notes: '', solved: false, revealed: false,
   hintsShown: 0, submissions: [], customCases: [], chat: [],
 });

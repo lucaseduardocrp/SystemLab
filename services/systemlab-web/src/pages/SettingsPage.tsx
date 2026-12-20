@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Check, CircleCheck, CircleX, Gavel, KeyRound, LoaderCircle, RefreshCw, Save, Scale, ShieldAlert, Sparkles, Trash2 } from 'lucide-react';
+import { Check, CircleCheck, CircleX, Gavel, KeyRound, LoaderCircle, RefreshCw, Save, Scale, ShieldAlert, Settings2, Sparkles, Trash2 } from 'lucide-react';
 import { api } from '../api';
+import { Modal } from '../components/Modal';
 import { Button, ErrorState, PageLoading } from '../components/ui';
 import { AssistantSection, CliSection, VoiceSection } from '../features/settings/AiSettings';
 import { useI18n } from '../i18n';
@@ -64,64 +65,82 @@ function SettingsForm({ initial }: { initial: PublicSettings }) {
 
 function ProviderCard({ provider, onSaved }: { provider: ProviderStatus; onSaved: (settings: PublicSettings) => void }) {
   const { t } = useI18n();
-  const help = providerHelp[provider.id];
+  const [open, setOpen] = useState(false);
+  const statusText = provider.configured ? (provider.source === 'env' ? t.settings.statusEnv : t.settings.statusConnected) : t.settings.statusNotConfigured;
+  return (
+    <section className={`panel provider-card${provider.configured ? ' configured' : ''}`}>
+      <div className="provider-card-info">
+        <h3>{provider.label}</h3>
+        <span className={`provider-status${provider.configured ? ' on' : ''}`}>{provider.configured ? <CircleCheck size={13} /> : <CircleX size={13} />}{statusText}</span>
+      </div>
+      <Button size="sm" onClick={() => setOpen(true)}><Settings2 size={14} />{t.settings.configure}</Button>
+      <ProviderModal provider={provider} open={open} onClose={() => setOpen(false)} onSaved={onSaved} />
+    </section>
+  );
+}
+
+function ProviderModal({ provider, open, onClose, onSaved }: { provider: ProviderStatus; open: boolean; onClose: () => void; onSaved: (settings: PublicSettings) => void }) {
+  const { t } = useI18n();
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t.settings.configureTitle(provider.label)}
+      description={<>{t.settings.providerNotes[provider.id]}{providerHelp[provider.id].keyUrl && t.settings.keyAt(<a href={providerHelp[provider.id].keyUrl} target="_blank" rel="noreferrer">{providerHelp[provider.id].keyUrl!.replace('https://', '')}</a>)}</>}
+    >
+      <ProviderForm provider={provider} onSaved={(settings) => { onSaved(settings); onClose(); }} onCancel={onClose} />
+    </Modal>
+  );
+}
+
+function ProviderForm({ provider, onSaved, onCancel }: { provider: ProviderStatus; onSaved: (settings: PublicSettings) => void; onCancel: () => void }) {
+  const { t } = useI18n();
   const [apiKey, setApiKey] = useState('');
   const [baseUrl, setBaseUrl] = useState(provider.source === 'settings' || provider.id === 'ollama' || provider.id === 'azure-openai' ? provider.baseUrl ?? '' : '');
   const [deployment, setDeployment] = useState(provider.deployment ?? '');
   const [advanced, setAdvanced] = useState(provider.id === 'ollama' || provider.id === 'azure-openai');
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   async function save(patch: { apiKey?: string | null; baseUrl?: string | null; deployment?: string | null }) {
     setBusy(true);
-    setMessage(null);
+    setError(null);
     try {
       onSaved(await api.updateSettings({ providers: { [provider.id]: patch } }));
-      setApiKey('');
-      setMessage({ tone: 'ok', text: t.common.saved });
-    } catch (error) {
-      setMessage({ tone: 'error', text: error instanceof Error ? error.message : t.common.couldNotSave });
-    } finally {
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : t.common.couldNotSave);
       setBusy(false);
     }
   }
 
-  const statusText = provider.configured ? (provider.source === 'env' ? t.settings.statusEnv : t.settings.statusConnected) : t.settings.statusNotConfigured;
   const urlLabel = provider.id === 'azure-openai' ? t.settings.endpoint : provider.id === 'ollama' ? t.settings.ollamaUrl : t.settings.baseUrl;
   const urlPlaceholder = provider.id === 'ollama' ? 'http://localhost:11434' : provider.id === 'azure-openai' ? t.settings.azurePlaceholder : provider.baseUrl ?? t.settings.providerDefault;
   return (
-    <section className={`panel provider-card${provider.configured ? ' configured' : ''}`}>
-      <header>
-        <h3>{provider.label}</h3>
-        <span className={`provider-status${provider.configured ? ' on' : ''}`}>{provider.configured ? <CircleCheck size={13} /> : <CircleX size={13} />}{statusText}</span>
-      </header>
-      <p className="muted small">{t.settings.providerNotes[provider.id]}{help.keyUrl && t.settings.keyAt(<a href={help.keyUrl} target="_blank" rel="noreferrer">{help.keyUrl.replace('https://', '')}</a>)}</p>
-      {/* Fields sit at the bottom of the card, right above the actions, so inputs line up across a row. */}
-      <form className="provider-form" onSubmit={(event) => { event.preventDefault(); void save({ ...(apiKey.trim() ? { apiKey } : {}), ...(advanced ? { baseUrl: baseUrl.trim() || null } : {}), ...(provider.id === 'azure-openai' ? { deployment: deployment.trim() || null } : {}) }); }}>
-        {provider.needsKey && (
-          <label className="field"><span>{t.settings.apiKey}</span>
-            <input type="password" autoComplete="off" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder={provider.keyHint ? t.settings.keySaved(provider.keyHint) : t.settings.pasteKey} />
-          </label>
-        )}
-        {provider.id === 'azure-openai' && (
-          <>
-            <label className="field"><span>{t.settings.apiKeyOptional}</span><input type="password" autoComplete="off" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder={provider.keyHint ?? t.settings.pasteKey} /></label>
-            <label className="field"><span>{t.settings.deployment}</span><input value={deployment} onChange={(event) => setDeployment(event.target.value)} placeholder={t.settings.deploymentPlaceholder} /></label>
-          </>
-        )}
-        {advanced && (
-          <label className="field"><span>{urlLabel}</span>
-            <input value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} placeholder={urlPlaceholder} />
-          </label>
-        )}
-        <div className="provider-actions">
-          <Button type="submit" variant="primary" size="sm" disabled={busy}>{busy ? <LoaderCircle size={14} className="spin" /> : <Save size={14} />}{provider.id === 'ollama' && !provider.configured ? t.settings.activate : t.common.save}</Button>
-          {provider.source === 'settings' && provider.keyHint && <Button variant="ghost" size="sm" disabled={busy} onClick={() => void save({ apiKey: null })}><Trash2 size={14} />{t.settings.removeKey}</Button>}
-          {message && <span className={`inline-status ${message.tone}`}>{message.text}</span>}
-          {!advanced && <button type="button" className="link-button provider-custom" onClick={() => setAdvanced(true)}>{t.settings.customEndpoint}</button>}
-        </div>
-      </form>
-    </section>
+    <form className="provider-form" onSubmit={(event) => { event.preventDefault(); void save({ ...(apiKey.trim() ? { apiKey } : {}), ...(advanced ? { baseUrl: baseUrl.trim() || null } : {}), ...(provider.id === 'azure-openai' ? { deployment: deployment.trim() || null } : {}) }); }}>
+      {provider.needsKey && (
+        <label className="field"><span>{t.settings.apiKey}</span>
+          <input data-autofocus type="password" autoComplete="off" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder={provider.keyHint ? t.settings.keySaved(provider.keyHint) : t.settings.pasteKey} />
+        </label>
+      )}
+      {provider.id === 'azure-openai' && (
+        <>
+          <label className="field"><span>{t.settings.apiKeyOptional}</span><input type="password" autoComplete="off" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder={provider.keyHint ?? t.settings.pasteKey} /></label>
+          <label className="field"><span>{t.settings.deployment}</span><input value={deployment} onChange={(event) => setDeployment(event.target.value)} placeholder={t.settings.deploymentPlaceholder} /></label>
+        </>
+      )}
+      {advanced && (
+        <label className="field"><span>{urlLabel}</span>
+          <input value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} placeholder={urlPlaceholder} />
+        </label>
+      )}
+      {!advanced && <button type="button" className="link-button" onClick={() => setAdvanced(true)}>{t.settings.customEndpoint}</button>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="provider-actions">
+        {provider.source === 'settings' && provider.keyHint && <Button variant="danger" size="sm" className="provider-actions-start" disabled={busy} onClick={() => void save({ apiKey: null })}><Trash2 size={14} />{t.settings.removeKey}</Button>}
+        <Button size="sm" disabled={busy} onClick={onCancel}>{t.common.cancel}</Button>
+        <Button type="submit" variant="primary" size="sm" disabled={busy}>{busy ? <LoaderCircle size={14} className="spin" /> : <Save size={14} />}{provider.id === 'ollama' && !provider.configured ? t.settings.activate : t.common.save}</Button>
+      </div>
+    </form>
   );
 }
 

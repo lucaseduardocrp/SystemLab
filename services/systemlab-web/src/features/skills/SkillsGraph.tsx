@@ -11,10 +11,10 @@ const SKILL_RADIUS = 278;
 
 const at = (angle: number, radius: number) => ({ x: CENTER.x + Math.cos(angle) * radius * 1.18, y: CENTER.y + Math.sin(angle) * radius });
 
-function Pick({ selected, label, onPick, children }: { selected: boolean; label: string; onPick: () => void; children: ReactNode }) {
+function Pick({ selected, label, onPick, className = '', children }: { selected: boolean; label: string; onPick: () => void; className?: string; children: ReactNode }) {
   return (
     <g
-      role="button" tabIndex={0} aria-label={label} aria-pressed={selected} className={`skill-node${selected ? ' selected' : ''}`} onClick={onPick}
+      role="button" tabIndex={0} aria-label={label} aria-pressed={selected} className={`skill-node${selected ? ' selected' : ''}${className}`} onClick={onPick}
       onKeyDown={(event: KeyboardEvent) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onPick(); } }}
     >
       {children}
@@ -23,8 +23,8 @@ function Pick({ selected, label, onPick, children }: { selected: boolean; label:
 }
 
 /** A radial map: you in the middle, the areas around, and each area's skills fanned outward. */
-export function SkillsGraph({ states, locale, selected, onSelect, you, title }: {
-  states: Record<string, SkillState>; locale: Locale; selected: string; onSelect: (id: string) => void; you: string; title: string;
+export function SkillsGraph({ states, locale, selected, onSelect, matches, you, title }: {
+  states: Record<string, SkillState>; locale: Locale; selected: string; onSelect: (id: string) => void; matches: (id: string) => boolean; you: string; title: string;
 }) {
   // Each area gets a slice as wide as its number of skills, so the crowded ones do not overlap.
   const step = (Math.PI * 2) / skillAreas.reduce((sum, area) => sum + area.skills.length, 0);
@@ -46,7 +46,8 @@ export function SkillsGraph({ states, locale, selected, onSelect, you, title }: 
               return (
                 <g key={skill.id}>
                   <line className="skill-link" x1={hub.x} y1={hub.y} x2={point.x} y2={point.y} />
-                  <Pick selected={selected === skill.id} label={skill.label[locale]} onPick={() => onSelect(skill.id)}>
+                  <Pick selected={selected === skill.id} label={skill.label[locale]} onPick={() => onSelect(skill.id)} className={`${state.score === null ? '' : ' tested'}${matches(skill.id) ? '' : ' dim'}`}>
+                    <title>{`${skill.label[locale]}${state.score === null ? '' : ` · ${state.score}`}`}</title>
                     <circle className={`skill-dot status-${state.status}`} cx={point.x} cy={point.y} r={state.score === null ? 9 : 9 + state.score / 12} />
                     <text x={point.x} y={point.y + 32} textAnchor="middle">{skill.label[locale]}</text>
                   </Pick>

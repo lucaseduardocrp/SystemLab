@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CircleCheck, CircleX, Compass, LoaderCircle, Play, RotateCcw, Send, Sparkles } from 'lucide-react';
 import { trackChallenge, trackModule, type Challenge, type TrackModule } from '@shared/tracks';
@@ -10,7 +10,10 @@ import { useI18n } from '../../i18n';
 import { Markdown } from '../../lib/markdown';
 import { useMessages } from '../../lib/messages';
 import { useRecord } from '../../practice/useRecord';
-import { runCases } from '../../runner/run';
+import { starterFor, type CodeLanguage } from '@shared/code/languages';
+import { LanguageSelect } from '../../components/LanguageSelect';
+import { preferredLanguage } from '../../lib/language';
+import { runCasesIn } from '../../runner/run';
 import type { CasesResponse } from '../../runner/sandbox';
 import { PanelResizer, usePanelWidth } from '../../workspace/PanelResizer';
 import type { ChatMessage } from '../../api/ai';
@@ -52,12 +55,15 @@ function Solve({ module, challenge, progress, update, flush, saveError }: SolveP
   const [outcome, setOutcome] = useState<CasesResponse | null>(null);
   const [running, setRunning] = useState(false);
   const [chat, setChat] = useState<ChatMessage[]>([]);
-  const left = usePanelWidth('track-left', 360, 260, 640);
-  const right = usePanelWidth('track-right', 420, 300, 720);
+  const left = usePanelWidth('track-left', 360, 260, 640, '--left-width');
+  const right = usePanelWidth('track-right', 420, 300, 720, '--right-width');
   const own = progress.challenges[challenge.id] ?? newChallenge();
-  const params = challenge.params.map((param) => `${param.name}: ${param.type}`).join(', ');
-  const starter = `${challenge.async ? 'async ' : ''}function ${challenge.functionName}(${params}): ${challenge.returns} {\n  \n}\n`;
-  const code = own.code ?? starter;
+  const language = own.language ?? (own.code === undefined ? preferredLanguage('typescript') : 'typescript');
+  // TypeScript code predates the per-language store and still lives in `code`.
+  const stored = language === 'typescript' ? own.code ?? own.codeBy?.typescript : own.codeBy?.[language];
+  const code = stored ?? starterFor(challenge, language);
+  const setCode = (value: string) => save(language === 'typescript' ? { code: value, language } : { codeBy: { ...own.codeBy, [language]: value }, language });
+  const chooseLanguage = (next: CodeLanguage) => { save({ language: next }); setOutcome(null); };
 
   const save = (patch: Partial<ChallengeProgress>) => update((current) => {
     const previous = current.challenges[challenge.id] ?? newChallenge();
@@ -69,7 +75,7 @@ function Solve({ module, challenge, progress, update, flush, saveError }: SolveP
     setRunning(true);
     setTab('results');
     const cases = submit ? challenge.cases : challenge.cases.slice(0, EXAMPLES);
-    const response = await runCases({ code, functionName: challenge.functionName, cases });
+    const response = await runCasesIn(language, { code, spec: challenge, cases });
     setOutcome(response);
     if (submit) {
       const passed = response.results.filter((result) => result.passed).length;
@@ -83,7 +89,7 @@ function Solve({ module, challenge, progress, update, flush, saveError }: SolveP
     'You are a patient coding coach. Keep answers short and concrete. Do not write the full solution unless the student explicitly asks for it.',
     `Answer in ${locale === 'pt-BR' ? 'Brazilian Portuguese' : 'English'}.`,
     `Subject: ${module.title.en}. Challenge: ${challenge.title.en}. ${challenge.prompt.en}`,
-    `The student's current TypeScript code:\n\`\`\`\n${code}\n\`\`\``,
+    `The student's current ${language} code:\n\`\`\`\n${code}\n\`\`\``,
   ].join('\n\n');
 
   const results = outcome?.results ?? [];
@@ -104,7 +110,7 @@ function Solve({ module, challenge, progress, update, flush, saveError }: SolveP
         </div>
       </div>
 
-      <div className="practice-body" style={{ '--left-width': `${left.width}px`, '--right-width': `${right.width}px` } as CSSProperties}>
+      <div className="practice-body" style={{ ...left.style, ...right.style }}>
         <aside className="side-panel left-panel">
           <PanelResizer panel={left} edge="right" label={m.resize} />
           <div className="side-scroll">
@@ -126,11 +132,11 @@ function Solve({ module, challenge, progress, update, flush, saveError }: SolveP
 
         <main className="practice-editor">
           <div className="editor-bar">
-            <span className="mono-dim">TypeScript</span>
+            <LanguageSelect value={language} label={m.language} onChange={chooseLanguage} />
             <span className="spacer" />
-            <button type="button" className="icon-btn" aria-label={m.reset} title={m.reset} onClick={() => save({ code: undefined })}><RotateCcw size={14} /></button>
+            <button type="button" className="icon-btn" aria-label={m.reset} title={m.reset} onClick={() => save(language === 'typescript' ? { code: undefined } : { codeBy: { ...own.codeBy, [language]: undefined } })}><RotateCcw size={14} /></button>
           </div>
-          <CodeEditor label={m.editor} language="typescript" value={code} onRun={() => void execute(false)} onChange={(value) => save({ code: value })} />
+          <CodeEditor key={language} label={m.editor} language={language} value={code} onRun={() => void execute(false)} onChange={setCode} />
         </main>
 
         <aside className="side-panel right-panel">

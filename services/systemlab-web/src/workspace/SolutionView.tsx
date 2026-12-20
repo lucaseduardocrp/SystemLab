@@ -4,6 +4,8 @@ import { Eye, X } from 'lucide-react';
 import { referenceSolution } from '@shared/catalog/solutions';
 import { Button } from '../components/ui';
 import { useI18n } from '../i18n';
+import { useTheme } from '../theme/theme';
+import { readCanvasColors } from './canvasColors';
 import { toFlow, type FlowEdge, type FlowNode } from './designModel';
 import { EdgeMarkers, edgeTypes } from './edges';
 import { nodeTypes, ReadOnlyContext } from './nodes';
@@ -28,6 +30,8 @@ export function SolutionView({ problemId, revealed, onReveal }: { problemId: str
 
 function Diagram({ solution }: { solution: NonNullable<ReturnType<typeof referenceSolution>> }) {
   const { t } = useI18n();
+  const { resolved } = useTheme();
+  const canvasColors = useMemo(() => readCanvasColors(resolved), [resolved]);
   const flow = useMemo(() => toFlow(solution.design), [solution]);
   const [selected, setSelected] = useState<string | null>(null);
   // React Flow reports measured sizes through changes; keeping them in state is what makes edges render.
@@ -53,9 +57,9 @@ function Diagram({ solution }: { solution: NonNullable<ReturnType<typeof referen
           minZoom={0.2}
           maxZoom={2}
           proOptions={{ hideAttribution: true }}
-          colorMode="dark"
+          colorMode={resolved}
         >
-          <Background variant={BackgroundVariant.Dots} gap={24} size={1.2} color="#2c2742" />
+          <Background variant={BackgroundVariant.Dots} gap={24} size={1.2} color={canvasColors.dot} />
           <Controls showInteractive={false} />
         </ReactFlow>
       </ReadOnlyContext.Provider>

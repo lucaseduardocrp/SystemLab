@@ -6,9 +6,14 @@ export const ptBR = {
   meta: {
     documentTitle: 'SystemLab · System Design Lab',
     language: 'Idioma',
+    theme: 'Tema',
+    themeSystem: 'Sistema',
+    themeLight: 'Claro',
+    themeDark: 'Escuro',
   },
   common: {
     close: 'Fechar',
+    unavailable: 'indisponível',
     loading: 'Carregando…',
     somethingWrong: 'Algo deu errado',
     retry: 'Tentar de novo',
@@ -180,6 +185,8 @@ export const ptBR = {
       <>As chaves salvas aqui ficam <b>sem criptografia</b> no banco local. Defina <code>SECRETS_KEY</code> no <code>.env</code> (qualquer frase longa) e salve as chaves de novo para guardá-las criptografadas.</>
     ) as ReactNode,
     providers: 'Provedores',
+    configure: 'Configurar',
+    configureTitle: (name: string) => `Configurar ${name}`,
     providerNotes: {
       openai: 'Use a URL avançada para qualquer endpoint compatível com OpenAI (LM Studio, vLLM, OpenRouter).',
       anthropic: 'Usa o SDK oficial com saída estruturada.',

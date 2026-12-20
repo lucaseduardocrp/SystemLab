@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AArrowDown, AArrowUp, ArrowLeft, Bug, CloudOff, Lightbulb, Play, RotateCcw, Send, Sparkles } from 'lucide-react';
 import { dsaProblem, starterCode, VISIBLE_CASES, type DsaLanguage, type DsaProblem } from '@shared/dsa';
@@ -12,7 +12,8 @@ import { formatDuration } from '../../lib/format';
 import { Markdown } from '../../lib/markdown';
 import { useMessages } from '../../lib/messages';
 import { useRecord } from '../../practice/useRecord';
-import { runCases } from '../../runner/run';
+import { LanguageSelect } from '../../components/LanguageSelect';
+import { runCasesIn } from '../../runner/run';
 import { PanelResizer, usePanelWidth } from '../../workspace/PanelResizer';
 import { messages } from './messages';
 import { dsaRecords, newProgress, type DsaProgress } from './progress';
@@ -50,8 +51,8 @@ function Practice({ problem, progress, update, saveError }: PracticeProps) {
   const [outcome, setOutcome] = useState<RunOutcome | null>(null);
   const [running, setRunning] = useState(false);
   const [fontSize, setFontSize] = useState(13);
-  const left = usePanelWidth('dsa-left', 360, 260, 640);
-  const right = usePanelWidth('dsa-right', 420, 300, 720);
+  const left = usePanelWidth('dsa-left', 360, 260, 640, '--left-width');
+  const right = usePanelWidth('dsa-right', 420, 300, 720, '--right-width');
   const language = progress.language;
   const code = progress.code[language] ?? starterCode(problem, language);
 
@@ -60,7 +61,7 @@ function Practice({ problem, progress, update, saveError }: PracticeProps) {
     setRunning(true);
     setRightTab('tests');
     const cases = kind === 'submit' ? problem.cases : [...problem.cases.slice(0, VISIBLE_CASES), ...progress.customCases];
-    const response = await runCases({ code, functionName: problem.functionName, cases, unordered: problem.unordered });
+    const response = await runCasesIn(language, { code, spec: problem, cases, unordered: problem.unordered });
     setOutcome({ kind, response });
     if (kind === 'submit') {
       const passed = response.results.filter((result) => result.passed).length;
@@ -96,7 +97,7 @@ function Practice({ problem, progress, update, saveError }: PracticeProps) {
         </div>
       </div>
 
-      <div className="practice-body" style={{ '--left-width': `${left.width}px`, '--right-width': `${right.width}px` } as CSSProperties}>
+      <div className="practice-body" style={{ ...left.style, ...right.style }}>
         <aside className="side-panel left-panel">
           <PanelResizer panel={left} edge="right" label={m.resizeLeft} />
           <Tabs label={m.description} value={leftTab} onChange={setLeftTab} items={[{ id: 'description', label: m.description }, { id: 'solution', label: m.solution }, { id: 'notes', label: m.notes }]} />
@@ -138,10 +139,7 @@ function Practice({ problem, progress, update, saveError }: PracticeProps) {
 
         <main className="practice-editor">
           <div className="editor-bar">
-            <select value={language} aria-label={m.language} onChange={(event) => { update({ language: event.target.value as DsaLanguage }); setOutcome(null); }}>
-              <option value="javascript">JavaScript</option>
-              <option value="typescript">TypeScript</option>
-            </select>
+            <LanguageSelect value={language} label={m.language} onChange={(next: DsaLanguage) => { update({ language: next }); setOutcome(null); }} />
             <span className="spacer" />
             <button type="button" className="icon-btn" aria-label={m.smaller} title={m.smaller} onClick={() => setFontSize(Math.max(11, fontSize - 1))}><AArrowDown size={15} /></button>
             <button type="button" className="icon-btn" aria-label={m.larger} title={m.larger} onClick={() => setFontSize(Math.min(20, fontSize + 1))}><AArrowUp size={15} /></button>

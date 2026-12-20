@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { codeLanguages } from '@shared/code/languages';
 import { dsaProblems, starterCode, VISIBLE_CASES } from '@shared/dsa';
 import { canonical, execute, type CasesResponse } from '../../runner/sandbox';
 
@@ -33,4 +34,16 @@ describe('algorithm catalog', () => {
       }
     });
   }
+});
+
+describe('starter code in every language', () => {
+  it('names the function and its parameters', () => {
+    for (const problem of dsaProblems) {
+      for (const { id } of codeLanguages) {
+        const starter = starterCode(problem, id);
+        expect(starter.toLowerCase().replace(/_/g, '')).toContain(problem.functionName.toLowerCase());
+        for (const param of problem.params) expect(starter.toLowerCase().replace(/_/g, '')).toContain(param.name.toLowerCase());
+      }
+    }
+  });
 });

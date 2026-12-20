@@ -54,6 +54,9 @@ const delay = <T>(value: T): Promise<T> => new Promise((resolve) => window.setTi
 
 export const localClient: ApiClient = {
   mode: 'local',
+  // Offline there is no API, and without it only JavaScript and TypeScript can run.
+  getRuntimes: () => Promise.resolve({ csharp: { available: false }, python: { available: false }, go: { available: false } }),
+  runCases: () => Promise.reject(new Error('Running this language needs the API.')),
   getHealth: () => delay({ status: 'ok', services: { api: 'ok', database: 'ok', 'ai-judges': 'unavailable' }, judgeProvider: null }),
   listProblems: () => delay({ items: problems.map(({ id, number, title, difficulty, summary, tags, estimatedMinutes, source }) => ({ id, number, title, difficulty, summary, tags, estimatedMinutes, source })), nextCursor: null }),
   getProblem: async (id) => {
