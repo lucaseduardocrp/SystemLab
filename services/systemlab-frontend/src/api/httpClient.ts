@@ -44,7 +44,6 @@ const id = encodeURIComponent;
 export const httpClient: ApiClient = {
   getRuntimes: () => request('/run/runtimes'),
   runCases: (input) => request('/run/cases', { method: 'POST', body: JSON.stringify(input) }),
-  mode: 'http',
   getHealth: () => request<HealthResponse>('/health').catch((error: unknown) => {
     if (error instanceof ApiError && error.status === 503) return { status: 'degraded', services: { database: 'unavailable' }, judgeProvider: null } satisfies HealthResponse;
     throw error;

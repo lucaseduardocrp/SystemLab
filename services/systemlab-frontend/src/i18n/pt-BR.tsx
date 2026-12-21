@@ -48,12 +48,10 @@ export const ptBR = {
   api: {
     unreachable: 'Não foi possível falar com a API. Ela está rodando? (npm run dev:api)',
     requestFailed: (status: number) => `A requisição falhou com status ${status}.`,
-    offlineOnly: 'Disponível apenas com a API rodando (npm run dev). O modo offline usa só o conteúdo nativo e a pré-avaliação.',
     sessionNotFound: 'Sessão não encontrada.',
     problemNotFound: 'Problema não encontrado.',
     articleNotFound: 'Artigo não encontrado.',
     evaluationNotFound: 'Avaliação não encontrada.',
-    offlineHeuristic: 'Modo offline: os juízes de IA rodam na API. Esta é apenas a pré-avaliação automática do seu desenho.',
   },
   app: {
     notFoundTitle: 'Página não encontrada',
@@ -69,7 +67,6 @@ export const ptBR = {
     hub: 'Hub',
     sessions: 'Minhas sessões',
     settings: 'Configurações',
-    offline: { label: 'OFFLINE', title: 'Modo offline: tudo roda no navegador; os juízes de IA ficam indisponíveis.' },
     judgesOn: { label: 'JUÍZES ON', title: (provider: string) => `Juízes de IA: ${provider}` },
     apiOff: 'API OFF',
     judgesOff: { label: 'JUÍZES OFF', title: 'Nenhum juiz de IA configurado. Clique para conectar um provedor. Sem juízes você ainda recebe a pré-avaliação automática.' },
@@ -140,7 +137,6 @@ export const ptBR = {
     title: 'Novos desafios,',
     titleAccent: 'feitos pela comunidade.',
     lead: 'Pacotes reúnem desafios de system design (com gabarito para os juízes) e artigos. Baixe um pacote e ele aparece na sua biblioteca, pronto para desenhar.',
-    needsApi: 'O hub precisa da API: os pacotes baixados ficam no banco. Rode o app com npm run dev.',
     loadFailed: 'Não foi possível carregar o hub.',
     installed: (name: string, version: string, problems: number, articles: number) => `${name} ${version} instalado: ${problems} desafio(s) e ${articles} artigo(s) já estão na biblioteca.`,
     confirmRemove: (name: string) => `Remover o pacote "${name}"? Os desafios e artigos dele saem da biblioteca.`,
@@ -176,7 +172,6 @@ export const ptBR = {
     ) as ReactNode,
   },
   settings: {
-    needsApi: 'As configurações de juízes ficam na API. Rode o app com npm run dev para configurar provedores.',
     eyebrow: '// CONFIGURAÇÕES',
     title: 'Juízes e',
     titleAccent: 'provedores de IA',

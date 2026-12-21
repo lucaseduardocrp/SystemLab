@@ -1,9 +1,8 @@
 import type { VoiceStatus } from '@shared/types/api';
 import type { Locale } from '@shared/i18n/locale';
-import { api } from '.';
 import { apiBase, ApiError, request } from './httpClient';
 
-/** Speech through the API: local services or OpenAI. Offline mode has neither. */
+/** Speech through the API: local services or OpenAI. */
 export interface VoiceGateway {
   status(): Promise<VoiceStatus>;
   speak(text: string, locale: Locale, signal?: AbortSignal): Promise<ArrayBuffer>;
@@ -19,7 +18,7 @@ async function send(path: string, body: BodyInit, type: string, signal?: AbortSi
 
 export const voiceApi: VoiceGateway = {
   async status() {
-    return api.mode === 'local' ? { tts: null, stt: null, turn: false } : request<VoiceStatus>('/voice/status');
+    return request<VoiceStatus>('/voice/status');
   },
   async speak(text, locale, signal) {
     return (await send('/voice/speech', JSON.stringify({ text, locale }), 'application/json', signal)).arrayBuffer();

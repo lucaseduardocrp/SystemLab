@@ -12,7 +12,6 @@ import { useAsync } from '../lib/useAsync';
 export function HubPage() {
   const { t } = useI18n();
   const hub = useAsync(() => api.getHub(), []);
-  if (api.mode === 'local') return <div className="container page"><ErrorState message={t.hub.needsApi} /></div>;
   if (hub.loading && !hub.data) return <PageLoading />;
   if (hub.error || !hub.data) return <div className="container page"><ErrorState message={hub.error ?? t.hub.loadFailed} onRetry={hub.reload} /></div>;
   return <HubView listing={hub.data} reload={hub.reload} />;

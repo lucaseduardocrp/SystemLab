@@ -1,5 +1,4 @@
 import type { RecordKind } from '@shared/schemas/validation';
-import { api } from '.';
 import { ApiError, request } from './httpClient';
 
 export interface PracticeRecord { id: string; updatedAt: string }
@@ -28,29 +27,6 @@ function remote<T extends PracticeRecord>(kind: RecordKind): RecordCollection<T>
   };
 }
 
-/** Offline mode keeps the same documents in the browser. */
-function local<T extends PracticeRecord>(kind: RecordKind): RecordCollection<T> {
-  const key = `systemlab.records.${kind}`;
-  const read = (): T[] => {
-    try {
-      return JSON.parse(localStorage.getItem(key) ?? '[]') as T[];
-    } catch {
-      return [];
-    }
-  };
-  const write = (items: T[]) => localStorage.setItem(key, JSON.stringify(items));
-  return {
-    list: async () => read(),
-    get: async (id) => read().find((item) => item.id === id) ?? null,
-    put: async (item) => {
-      const saved = { ...item, updatedAt: new Date().toISOString() };
-      write([saved, ...read().filter((other) => other.id !== item.id)]);
-      return saved;
-    },
-    remove: async (id) => write(read().filter((item) => item.id !== id)),
-  };
-}
-
 export function recordCollection<T extends PracticeRecord>(kind: RecordKind): RecordCollection<T> {
-  return api.mode === 'local' ? local<T>(kind) : remote<T>(kind);
+  return remote<T>(kind);
 }

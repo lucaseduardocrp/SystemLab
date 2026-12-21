@@ -23,7 +23,7 @@ async function main() {
       '@nestjs/microservices/*', 'class-validator', 'class-transformer', 'class-transformer/*', '@fastify/*',
     ],
   });
-  cpSync(path.join(root, 'services/systemlab-web/dist'), path.join(out, 'web'), { recursive: true });
+  cpSync(path.join(root, 'services/systemlab-frontend/dist'), path.join(out, 'web'), { recursive: true });
   cpSync(path.join(root, 'hub/dist'), path.join(out, 'hub'), { recursive: true });
 }
 

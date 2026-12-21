@@ -8,7 +8,7 @@ const { pathToFileURL } = require('node:url');
 const root = path.resolve(__dirname, '../../..');
 const desktop = path.join(root, 'services/systemlab-desktop');
 const api = path.join(root, 'services/systemlab-api');
-const web = path.join(root, 'services/systemlab-web');
+const web = path.join(root, 'services/systemlab-frontend');
 const electronPath = require('electron');
 const tsc = require.resolve('typescript/bin/tsc', { paths: [api] });
 

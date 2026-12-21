@@ -56,7 +56,7 @@ export function LibraryPage() {
         </div>
         <div className="toolbar-group toolbar-end">
           {packFilter && <Button variant="toggle" size="sm" active onClick={() => setParams({})} title={t.library.showAllChallenges}><Package size={14} />{packFilter}<X size={13} /></Button>}
-          {api.mode === 'http' && <Link to="/hub" className={buttonClass({ size: 'sm' })}><Package size={14} />{t.library.moreOnHub}</Link>}
+          <Link to="/hub" className={buttonClass({ size: 'sm' })}><Package size={14} />{t.library.moreOnHub}</Link>
           <label className="search-field">
             <Search size={15} />
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.library.searchPlaceholder} aria-label={t.library.searchLabel} />

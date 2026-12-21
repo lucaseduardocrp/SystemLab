@@ -27,7 +27,6 @@ export interface RunCasesRequest extends FunctionSpec {
 export interface ProviderTestResult { ok: boolean; latencyMs: number; error?: string }
 
 export interface ApiClient {
-  readonly mode: 'http' | 'local';
   getRuntimes(): Promise<RuntimeReport>;
   runCases(request: RunCasesRequest): Promise<CasesResponse>;
   getHealth(): Promise<HealthResponse>;

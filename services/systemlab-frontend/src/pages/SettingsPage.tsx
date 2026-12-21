@@ -29,7 +29,6 @@ const roles: { id: JudgeRole; icon: typeof Gavel }[] = [
 export function SettingsPage() {
   const { t } = useI18n();
   const loaded = useAsync(() => api.getSettings(), []);
-  if (api.mode === 'local') return <div className="container page"><ErrorState message={t.settings.needsApi} /></div>;
   if (loaded.loading) return <PageLoading />;
   if (loaded.error || !loaded.data) return <div className="container page"><ErrorState message={loaded.error ?? t.common.couldNotLoad} onRetry={loaded.reload} /></div>;
   return <SettingsForm initial={loaded.data} />;

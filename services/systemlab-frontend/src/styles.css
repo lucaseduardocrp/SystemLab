@@ -60,7 +60,6 @@ kbd { padding: var(--space-2) var(--space-6); border: var(--border-width) solid 
 .status-pill i { width: 7px; height: 7px; border-radius: var(--radius-circle); background: var(--text-dim); }
 .status-on i { background: var(--pass); box-shadow: var(--glow-pass-dot); }
 .status-off i { background: var(--borderline); }
-.status-offline i { background: var(--sky); }
 
 /* Buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-8); height: var(--control-h); padding: 0 var(--space-16); border: var(--border-width) solid transparent; border-radius: var(--radius-lg); font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); transition: background var(--duration-base), border-color var(--duration-base), transform var(--duration-fast), box-shadow var(--duration-base); white-space: nowrap; }

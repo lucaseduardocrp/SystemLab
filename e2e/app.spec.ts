@@ -48,14 +48,6 @@ test('workspace: the canvas still adds, saves and keeps components', async ({ pa
   await expect(nodes).toHaveCount(before + 2);
 });
 
-test('offline mode: practice works and the interview explains it needs a model', async ({ page }) => {
-  await page.goto(`http://127.0.0.1:${PORTS.offline}/interview`);
-  await expect(page.getByRole('button', { name: 'Start interview' })).toBeDisabled();
-  await expect(page.getByRole('link', { name: 'Open settings' })).toBeVisible();
-  await page.goto(`http://127.0.0.1:${PORTS.offline}/skills`);
-  await expect(page.getByTestId('skill-panel')).toContainText('0 of 49');
-});
-
 test('the desktop app installs the voice from the settings', async ({ page }) => {
   await page.addInitScript(() => {
     let state = 'absent';

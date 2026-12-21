@@ -2,13 +2,10 @@
   "name": "systemlab-api",
   "private": true,
   "version": "1.0.0",
-  "main": "dist/systemlab-api/src/main.js",
   "scripts": {
     "build": "nest build",
     "test": "npm run build && node --test",
-    "start": "node dist/systemlab-api/src/main.js",
-    "start:dev": "nest start --watch",
-    "start:prod": "node dist/systemlab-api/src/main.js"
+    "start:dev": "nest start --watch"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.1.0",
@@ -20,7 +17,6 @@
     "@nestjs/serve-static": "^5.0.3",
     "@nestjs/swagger": "^11.0.0",
     "nestjs-pino": "^4.4.0",
-    "pg": "^8.16.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "zod": "^3.25.76"
@@ -29,7 +25,6 @@
     "@nestjs/cli": "^11.0.0",
     "@types/express": "^5.0.3",
     "@types/node": "^24.5.2",
-    "@types/pg": "^8.15.5",
     "typescript": "~5.9.3"
   }
 }

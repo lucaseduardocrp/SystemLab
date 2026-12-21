@@ -8,7 +8,7 @@ import { requestGuard } from './common/request-guard';
 import { AppExceptionFilter } from './errors/app-exception.filter';
 import { loadConfig } from './config/app-config';
 
-/** Starts the API from the current environment. Used by the standalone server and the desktop app. */
+/** Starts the API from the current environment. Used by the desktop app. */
 export async function startServer(): Promise<NestExpressApplication> {
   const config = loadConfig();
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -19,8 +19,8 @@ export async function startServer(): Promise<NestExpressApplication> {
   app.useGlobalFilters(new AppExceptionFilter());
   app.enableShutdownHooks();
 
-  // Serve the built web app from the same process when it exists (single-container deployments).
-  const webDist = [process.env.WEB_DIST_DIR, resolve(__dirname, '../../../../systemlab-web/dist')].find((dir): dir is string => Boolean(dir && existsSync(resolve(dir, 'index.html'))));
+  // Serve the built web app from the same process when it exists (the desktop app).
+  const webDist = [process.env.WEB_DIST_DIR, resolve(__dirname, '../../../../systemlab-frontend/dist')].find((dir): dir is string => Boolean(dir && existsSync(resolve(dir, 'index.html'))));
   if (webDist) {
     app.useStaticAssets(webDist, { index: false });
     app.use((request: Request, response: Response, next: NextFunction) => {

@@ -66,13 +66,11 @@ function HomeHeader() {
     window.addEventListener(SETTINGS_CHANGED_EVENT, reload);
     return () => window.removeEventListener(SETTINGS_CHANGED_EVENT, reload);
   }, [reload]);
-  const judges = api.mode === 'local'
-    ? { tone: 'offline', label: t.topbar.offline.label, title: t.topbar.offline.title }
-    : health.data?.judgeProvider
-      ? { tone: 'on', label: t.topbar.judgesOn.label, title: t.topbar.judgesOn.title(health.data.judgeProvider) }
-      : health.error
-        ? { tone: 'off', label: t.topbar.apiOff, title: health.error }
-        : { tone: 'off', label: t.topbar.judgesOff.label, title: t.topbar.judgesOff.title };
+  const judges = health.data?.judgeProvider
+    ? { tone: 'on', label: t.topbar.judgesOn.label, title: t.topbar.judgesOn.title(health.data.judgeProvider) }
+    : health.error
+      ? { tone: 'off', label: t.topbar.apiOff, title: health.error }
+      : { tone: 'off', label: t.topbar.judgesOff.label, title: t.topbar.judgesOff.title };
 
   return (
     <header className="topbar">

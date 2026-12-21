@@ -47,12 +47,10 @@ export const en: Messages = {
   api: {
     unreachable: 'Could not reach the API. Is it running? (npm run dev:api)',
     requestFailed: (status) => `The request failed with status ${status}.`,
-    offlineOnly: 'Only available with the API running (npm run dev). Offline mode uses the built-in content and the pre-check only.',
     sessionNotFound: 'Session not found.',
     problemNotFound: 'Problem not found.',
     articleNotFound: 'Article not found.',
     evaluationNotFound: 'Evaluation not found.',
-    offlineHeuristic: 'Offline mode: the AI judges run on the API. This is only the automatic pre-check of your design.',
   },
   app: {
     notFoundTitle: 'Page not found',
@@ -68,7 +66,6 @@ export const en: Messages = {
     hub: 'Hub',
     sessions: 'My sessions',
     settings: 'Settings',
-    offline: { label: 'OFFLINE', title: 'Offline mode: everything runs in the browser; the AI judges are unavailable.' },
     judgesOn: { label: 'JUDGES ON', title: (provider) => `AI judges: ${provider}` },
     apiOff: 'API OFF',
     judgesOff: { label: 'JUDGES OFF', title: 'No AI judge configured. Click to connect a provider. Without judges you still get the automatic pre-check.' },
@@ -139,7 +136,6 @@ export const en: Messages = {
     title: 'New challenges,',
     titleAccent: 'made by the community.',
     lead: 'Packs bundle system design challenges (with a grading key for the judges) and articles. Download a pack and it shows up in your library, ready to design.',
-    needsApi: 'The hub needs the API: downloaded packs are stored in the database. Run the app with npm run dev.',
     loadFailed: 'Could not load the hub.',
     installed: (name, version, problems, articles) => `${name} ${version} installed: ${problems} challenge(s) and ${articles} article(s) are now in the library.`,
     confirmRemove: (name) => `Remove the "${name}" pack? Its challenges and articles leave the library.`,
@@ -175,7 +171,6 @@ export const en: Messages = {
     ) as ReactNode,
   },
   settings: {
-    needsApi: 'Judge settings live in the API. Run the app with npm run dev to configure providers.',
     eyebrow: '// SETTINGS',
     title: 'Judges and',
     titleAccent: 'AI providers',
