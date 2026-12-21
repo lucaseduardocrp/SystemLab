@@ -1,10 +1,12 @@
 const { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, safeStorage, session, shell } = require('electron');
 const { randomBytes } = require('node:crypto');
-const { existsSync, readFileSync, writeFileSync } = require('node:fs');
+const { existsSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 const { createVoice } = require('./voice.cjs');
 const { createLabHost } = require('./lab-qemu/host.cjs');
+const { createErrorLog, captureOutput } = require('./error-log.cjs');
+const { createUpdater } = require('./updater.cjs');
 
 // A stable port keeps the web origin, and so the preferences in localStorage, the same between launches.
 const PREFERRED_PORT = 47615;
@@ -19,6 +21,15 @@ let server = null;
 let window = null;
 let voice = null;
 let labs = null;
+let installOnClose = false;
+
+const errorLog = createErrorLog(path.join(app.getPath('userData'), 'logs'));
+captureOutput(errorLog);
+// Observes only: the default handling of a crash stays as it is.
+process.on('uncaughtExceptionMonitor', (error) => errorLog.write('main', error));
+process.on('unhandledRejection', (reason) => errorLog.write('main', reason));
+app.on('render-process-gone', (_event, _contents, details) => errorLog.write('renderer-gone', details));
+app.on('child-process-gone', (_event, details) => errorLog.write('child-gone', details));
 
 function freePort(port) {
   return new Promise((resolve, reject) => {
@@ -102,6 +113,32 @@ function prepareLabs(origin) {
   });
 }
 
+/** What the settings page offers about the app itself: its version, updates and the error log. */
+function registerAppIpc(origin, updates) {
+  const handle = (name, run) => ipcMain.handle(`app:${name}`, (event) => {
+    if (new URL(event.senderFrame.url).origin !== origin) throw new Error('Untrusted sender.');
+    return run();
+  });
+  handle('info', () => ({ version: app.getVersion(), updates: updates.supported }));
+  handle('check-updates', () => updates.check({ byPerson: true }));
+  handle('open-logs', async () => {
+    mkdirSync(errorLog.dir, { recursive: true });
+    await shell.openPath(errorLog.dir);
+  });
+}
+
+function prepareUpdates() {
+  return createUpdater({
+    // Required only when installed: in development there is no release to compare with.
+    updater: app.isPackaged ? require('electron-updater').autoUpdater : null,
+    locale: () => app.getLocale(),
+    ask: async (options) => (await dialog.showMessageBox(window, { type: 'info', defaultId: 0, cancelId: options.buttons.length - 1, ...options })).response,
+    // Closing the window first lets the unsaved-changes prompt run before anything is installed.
+    restart: () => { installOnClose = true; window.close(); },
+    log: errorLog,
+  });
+}
+
 function registerVoiceIpc(origin) {
   for (const action of ['status', 'install', 'start']) {
     ipcMain.handle(`voice:${action}`, (event) => {
@@ -140,6 +177,8 @@ async function start() {
   });
 
   registerVoiceIpc(origin);
+  const updates = prepareUpdates();
+  registerAppIpc(origin, updates);
   prepareLabs(origin);
   // The page owns the theme (its tokens); the window only mirrors the choice so native UI and the window background match.
   ipcMain.on('theme:set', (_event, { preference, background }) => {
@@ -170,10 +209,18 @@ async function start() {
       message: 'Há alterações ainda não salvas.',
     });
     if (choice === 1) event.preventDefault();
+    else installOnClose = false;
+  });
+  window.on('closed', () => {
+    if (installOnClose) require('electron-updater').autoUpdater.quitAndInstall(true, true);
+  });
+  window.webContents.on('console-message', ({ level, message, sourceId, lineNumber }) => {
+    if (level === 'error') errorLog.write('page', `${message} (${sourceId}:${lineNumber})`);
   });
 
   await window.loadURL(origin);
   if (!devUrl) await offerVoice();
+  void updates.check();
 }
 
 // scripts/dev.cjs restarts the app through this message; destroying the window skips the unsaved-changes prompt.
@@ -205,6 +252,7 @@ if (!app.requestSingleInstanceLock()) {
     if (app.isPackaged) Menu.setApplicationMenu(null);
     return start();
   }).catch((error) => {
+    errorLog.write('startup', error);
     dialog.showErrorBox('SystemLab não conseguiu iniciar', error instanceof Error ? error.stack ?? error.message : String(error));
     app.quit();
   });

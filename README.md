@@ -88,6 +88,16 @@ npm run dev:live       # development, with hot reload
 
 Data lives in the app's user folder (`%APPDATA%\SystemLab` on Windows). Saved API keys are encrypted with a key protected by your Windows account. The API only listens on `127.0.0.1` and requires a token that only the app window has. The hub content is the copy bundled with the app. To move to a PostgreSQL server later, the API uses the same table and SQL with `DATABASE_URL`; the data itself has to be copied over.
 
+**Updates.** The installed app looks for a newer GitHub release when it opens (and on request, under **Configurações**). It asks before downloading, and again before restarting to install.
+
+**Errors.** Failures are written to `logs\errors.log` in the app's user folder, with keys and tokens masked. Nothing is sent anywhere; **Configurações → Aplicativo** opens the folder.
+
+### Publishing a release
+
+1. Raise `version` in `services/systemlab-desktop/package.json`.
+2. `npm run desktop:dist`
+3. Create the GitHub release tagged `v<version>` and attach, from `services/systemlab-desktop/release`, the installer, its `.blockmap` and `latest.yml`. Without `latest.yml` installed apps do not see the update.
+
 ## Development
 
 Requirements: Node.js 24+ and npm. `npm install`, then `npm run dev:live` (above). SystemLab is a desktop app only: the web app and the API are internal parts of it, not something to deploy or open in a browser.
@@ -129,3 +139,7 @@ To contribute content, follow [hub/README.md](hub/README.md): write Markdown wit
 `npm run test:e2e` runs the Playwright tests (install the browser once with `npx playwright install chromium`). They use a temporary database, a stand-in model and voice server and a fake Claude CLI, so no key or network is needed.
 
 `npm test` runs the API tests (catalog and grading keys, sessions, hub install with checksum, chaos engine, Mermaid round-trip, rubric, judge panel scoring, debate limits and sampling with a fake provider, prompt fencing, key encryption, OpenAI-compatible and Ollama adapters against a local HTTP server) and the web tests.
+
+## License
+
+[MIT](LICENSE). Third-party software keeps its own licences, including the GPL and LGPL components of the lab machines (see [Cyber Lab](#cyber-lab)).

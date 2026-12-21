@@ -4,6 +4,11 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('systemlabDesktop', {
   // Keeps the native chrome (window background, system dialogs) in step with the page theme.
   setTheme: (preference, background) => ipcRenderer.send('theme:set', { preference, background }),
+  app: {
+    info: () => ipcRenderer.invoke('app:info'),
+    checkForUpdates: () => ipcRenderer.invoke('app:check-updates'),
+    openLogs: () => ipcRenderer.invoke('app:open-logs'),
+  },
   voice: {
     status: () => ipcRenderer.invoke('voice:status'),
     install: () => ipcRenderer.invoke('voice:install'),

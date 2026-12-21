@@ -4,6 +4,7 @@
   "description": "SystemLab as a self-contained desktop app",
   "author": "Lucas Carvalho",
   "private": true,
+  "license": "MIT",
   "version": "1.0.0",
   "main": "src/main.cjs",
   "scripts": {
@@ -11,10 +12,11 @@
     "start": "electron .",
     "test": "node --test \"test/*.test.cjs\"",
     "dev:live": "node scripts/dev.cjs",
-    "dist": "electron-builder --win"
+    "dist": "electron-builder --win --publish never"
   },
   "dependencies": {
-    "@electric-sql/pglite": "0.6.3"
+    "@electric-sql/pglite": "0.6.3",
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "electron": "45.8.2",
@@ -26,11 +28,40 @@
     "productName": "SystemLab",
     "electronVersion": "45.8.2",
     "npmRebuild": false,
-    "directories": { "output": "release" },
-    "files": ["src/**", "app/**", "package.json"],
-    "extraResources": [{ "from": "voice", "to": "voice", "filter": ["install.ps1", "voice.py", "requirements.txt"] }],
-    "asarUnpack": ["**/node_modules/@electric-sql/pglite/**"],
-    "win": { "target": "nsis" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**",
+      "app/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "voice",
+        "to": "voice",
+        "filter": [
+          "install.ps1",
+          "voice.py",
+          "requirements.txt"
+        ]
+      }
+    ],
+    "asarUnpack": [
+      "**/node_modules/@electric-sql/pglite/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "SystemLab-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "lucaseduardocrp",
+      "repo": "SystemLab"
+    }
   }
 }

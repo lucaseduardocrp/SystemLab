@@ -4,6 +4,7 @@ import { api } from '../api';
 import { Modal } from '../components/Modal';
 import { Button, ErrorState, PageLoading } from '../components/ui';
 import { AssistantSection, CliSection, VoiceSection } from '../features/settings/AiSettings';
+import { DesktopAppPanel } from '../features/settings/DesktopAppPanel';
 import { ModelSelect } from '../features/settings/ModelSelect';
 import { useI18n } from '../i18n';
 import { useAsync } from '../lib/useAsync';
@@ -59,6 +60,7 @@ function SettingsForm({ initial }: { initial: PublicSettings }) {
       <AssistantSection settings={settings} onSaved={setSettings} />
       <JudgesSection settings={settings} onSaved={setSettings} />
       <VoiceSection settings={settings} onSaved={setSettings} />
+      <DesktopAppPanel />
     </div>
   );
 }

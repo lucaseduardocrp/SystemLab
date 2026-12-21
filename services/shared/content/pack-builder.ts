@@ -12,7 +12,7 @@ export class PackBuildError extends Error {
 
 /** Splits `---\nyaml\n---\nmarkdown` into its parts. */
 export function parseFrontmatter(source: string, path: string): { data: Record<string, unknown>; body: string } {
-  const match = source.replace(/^﻿/, '').match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  const match = source.replace(/^\uFEFF/, '').match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   if (!match) throw new PackBuildError([`${path}: missing YAML frontmatter (the file must start with ---)`]);
   const data = parseYaml(match[1]) as unknown;
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new PackBuildError([`${path}: frontmatter must be a YAML mapping`]);

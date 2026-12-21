@@ -1,6 +1,7 @@
 {
   "name": "systemlab",
   "private": true,
+  "license": "MIT",
   "version": "1.0.0",
   "workspaces": [
     "services/shared",
@@ -21,9 +22,15 @@
     "test": "npm test --workspace services/systemlab-api && npm test --workspace services/systemlab-frontend && npm test --workspace services/systemlab-desktop",
     "hub:build": "npm run build --workspace services/shared && node hub/scripts/build.cjs",
     "hub:check": "npm run build --workspace services/shared && node hub/scripts/build.cjs --check",
-    "test:e2e": "npm run build:api && playwright test -c e2e/playwright.config.ts"
+    "test:e2e": "npm run build:api && playwright test -c e2e/playwright.config.ts",
+    "lint": "eslint ."
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.1"
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.1",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^16.5.0",
+    "typescript-eslint": "^8.77.0"
   }
 }
