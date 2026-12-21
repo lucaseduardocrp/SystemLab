@@ -8,6 +8,11 @@ if (args.includes('--version')) {
   process.exit(0);
 }
 const flag = (name) => { const at = args.indexOf(name); return at >= 0 ? args[at + 1] : undefined; };
+if (args.includes('--input-format')) {
+  const models = [{ value: 'default', resolvedModel: 'claude-mock-1' }, { value: 'opus', resolvedModel: 'claude-mock-1' }, { value: 'haiku', resolvedModel: 'claude-mock-2' }];
+  console.log(JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: 'models', response: { models } } }));
+  process.exit(0);
+}
 const system = fs.readFileSync(flag('--system-prompt-file'), 'utf8');
 const prompt = fs.readFileSync(0, 'utf8');
 if (process.env.ANTHROPIC_API_KEY || process.env.SECRETS_KEY) {

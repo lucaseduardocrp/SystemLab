@@ -1,0 +1,4 @@
+::sysinit:/usr/bin/lab-boot
+ttyS0::respawn:/sbin/getty -n -l /usr/bin/lab-login 115200 ttyS0 vt100
+ttyS1::respawn:/usr/bin/lab-agent
+::shutdown:/bin/true

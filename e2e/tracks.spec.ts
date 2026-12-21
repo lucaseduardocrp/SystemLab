@@ -1,8 +1,7 @@
 import { expect, setCode, test } from './support/fixtures';
 
 test('reads a lesson, answers its questions and takes the test', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Tracks' }).click();
+  await page.goto('/tracks');
   await expect(page.locator('.card-link')).toHaveCount(25);
   await page.getByTestId('track-networks-http').click();
   await expect(page.getByRole('heading', { level: 2, name: 'The HTTP protocol' })).toBeVisible();
@@ -40,6 +39,7 @@ test('solves a code challenge and it shows in the skills', async ({ page }) => {
   await expect(page.locator('.workspace-title')).toContainText('Solved');
 
   await page.goto('/skills');
+  await page.getByRole('button', { name: 'Map', exact: true }).click();
   await page.getByRole('button', { name: 'Sagas', exact: true }).click();
   await expect(page.getByTestId('skill-panel')).toContainText('Idempotent consumer');
 });

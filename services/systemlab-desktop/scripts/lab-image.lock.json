@@ -1,0 +1,130 @@
+{
+  "minirootfs": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/x86/alpine-minirootfs-3.25.1-x86.tar.gz",
+    "sha256": "791a9ba30055c227a16aa05a0a21fc8c5c25c148861b0ce238c6082ca892d17e"
+  },
+  "apk:nftables": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/nftables-1.1.7-r1.apk",
+    "sha256": "e6d1e8dad330bd367fe200240e809522803df603092728f805b5de447c401354"
+  },
+  "apk:bash-binsh": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/bash-binsh-5.3.9-r2.apk",
+    "sha256": "ed4351335d6d0bbb1ae83579b7fbe34c07d9d2ec9189b82c371ffc1de1f2b812"
+  },
+  "apk:bash": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/bash-5.3.9-r2.apk",
+    "sha256": "621cfe0ab7d6c9dfbc22e8ebf66a9f69c0f0eaaf287fc2f51a7d4e12fe207025"
+  },
+  "apk:readline": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/readline-8.3.3-r1.apk",
+    "sha256": "71f62322e0328cf6e7f0ef1cd05da22f8e54fd38d851b7bead16b23c802ffe50"
+  },
+  "apk:libncursesw": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/libncursesw-6.6_p20261114-r0.apk",
+    "sha256": "37a1e9f45f83ca6a8b5f1e6d0f152f61009226cf865e5a85172cfb9b5f4bebf4"
+  },
+  "apk:ncurses-terminfo-base": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/ncurses-terminfo-base-6.6_p20261114-r0.apk",
+    "sha256": "f9d064a61e3fca59d33193d377ec48fe5ce58a506c83ef97774dab93d8e5ea12"
+  },
+  "apk:gmp": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/gmp-6.3.0-r4.apk",
+    "sha256": "c857b7dd5c0a9216a760c862031f425193718bfbb68c58d687fb61f9888c1865"
+  },
+  "apk:jansson": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/jansson-2.15.1-r0.apk",
+    "sha256": "7da96ea367aeb9349106cd51da407031f914fbd2287569ff06d85733e1538e73"
+  },
+  "apk:libmnl": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/libmnl-1.0.5-r2.apk",
+    "sha256": "5f6625716832539259da0b6af48a222df58736faedcbd877bd19e31d9aab073e"
+  },
+  "apk:libnftnl": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/libnftnl-1.3.2-r0.apk",
+    "sha256": "1532a3cd8449fdcb893f8d1ba19477815358e55e17df11743ab18259ea4c6963"
+  },
+  "apk:tcpdump": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/tcpdump-4.99.7-r0.apk",
+    "sha256": "a65bf928fe40bf2666b0958b9a6e4753cdd028ef7016e4532a1501c4862efcd7"
+  },
+  "apk:libpcap": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/libpcap-1.11.1-r0.apk",
+    "sha256": "206c933e6f2bc239b4fdc4d40b210a092a59051cf21ec5fc0c0fa984416a2869"
+  },
+  "apk:iproute2": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/iproute2-7.3.0-r0.apk",
+    "sha256": "141ddaf8e41ca80aaa19a347573d278f78a9412043b2d357647292ac0cf435c9"
+  },
+  "apk:iproute2-minimal": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/iproute2-minimal-7.3.0-r0.apk",
+    "sha256": "5a8cf5c8230e62112c03fcca1d60ecd66296e42df261d5efcc88825a70c562c5"
+  },
+  "apk:libcap2": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/libcap2-2.78-r1.apk",
+    "sha256": "70343e6f6016ff0c3480329dc3352e3118f59daa6c0fa616b8687ebcfe9a9f36"
+  },
+  "apk:libelf": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/libelf-0.195-r0.apk",
+    "sha256": "cf7cdb3b58d05b7971ddd8c6ebd699de743007d380c945982f7680e139f33554"
+  },
+  "apk:zstd-libs": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/zstd-libs-1.6.0-r1.apk",
+    "sha256": "21bcb8555a663da8696127acc013cbe178d48a37210fb9c154b787ce7f36b134"
+  },
+  "apk:iproute2-tc": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/iproute2-tc-7.3.0-r0.apk",
+    "sha256": "1d443e8ababc63f281ca48130b33e0666e398fc537c2bcbe80bc642204242516"
+  },
+  "apk:libxtables": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/libxtables-1.8.13-r0.apk",
+    "sha256": "8e906aa828bd384b9b8aa2635b52b0e641b63ce16ae9e2b59537cbfce3581026"
+  },
+  "apk:iproute2-ss": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/iproute2-ss-7.3.0-r0.apk",
+    "sha256": "ddc982e1e903f869efb3727a15ba7ac19996c6140961d59c28e8e9c699d0e024"
+  },
+  "apk:openssh-server": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/openssh-server-10.6_p2-r0.apk",
+    "sha256": "d8e9ec3b739753e57a003ee99183e5e4f423f7961192a5ffa20162803f7d1aac"
+  },
+  "apk:openssh-keygen": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/openssh-keygen-10.6_p2-r0.apk",
+    "sha256": "df94fbcb31a57fa577beb0bcaecc4286e459289f6b373112c28f8965f070b164"
+  },
+  "apk:openssh-server-common": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/openssh-server-common-10.6_p2-r0.apk",
+    "sha256": "eb519db50fec0180d387b13bbcaa684713a326f22087a6c9939b978f36042c23"
+  },
+  "apk:openssh-client-default": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/openssh-client-default-10.6_p2-r0.apk",
+    "sha256": "00c8fcdc3289da4f98ddac5773117e3e1b70b703b1335b93daa4618d7c3b3667"
+  },
+  "apk:openssh-client-common": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/openssh-client-common-10.6_p2-r0.apk",
+    "sha256": "4ff02daf7e0c40f898ca1da21151028177953dd1683d40f62ccfa419671c66e8"
+  },
+  "apk:libedit": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/libedit-20260512.3.1-r0.apk",
+    "sha256": "afdb0f76cbb9168d85d7181bb33048c9e57e803315da1d9776857c1fb8d56643"
+  },
+  "apk:nginx": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/nginx-1.30.9-r0.apk",
+    "sha256": "edadd90a73f7dc8e3f74961827a97407ec6fd98182ac661aaf8cb43bde3fdbe6"
+  },
+  "apk:pcre2": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/pcre2-10.49-r0.apk",
+    "sha256": "765a813507f4e29f07797b53a3b64399365f7499365d937b1f5fd7c2521aa63f"
+  },
+  "apk:linux-virt": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/linux-virt-7.3.10-r0.apk",
+    "sha256": "a35fe05bf3c2fc77fcba2ff3046a2d451e669c4411ab9f50df437d46183c5964"
+  },
+  "seabios.bin": {
+    "url": "https://raw.githubusercontent.com/copy/v86/master/bios/seabios.bin",
+    "sha256": "73e3f359102e3a9982c35fce98eb7cd08f18303ac7f1ba6ebfbe6cdc1c244d98"
+  },
+  "vgabios.bin": {
+    "url": "https://raw.githubusercontent.com/copy/v86/master/bios/vgabios.bin",
+    "sha256": "a4bc0d80cc3ca028c73dafa8fee396b8d054ce87ebd8abfbd31b06b437607880"
+  }
+}

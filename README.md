@@ -42,16 +42,35 @@ Enable the tool on the settings page first. It runs in an empty temporary folder
 
 The call picks the best voice available, in this order:
 
-1. **Local models** — whisper.cpp for listening and Kokoro (with Smart Turn) for speaking, on this computer. The desktop app installs them on request into a folder you choose (`SystemLab-voice`; a few GB, once; about 10 GB free with an NVIDIA card, 5 GB without; Windows only), then turns them on when it opens and off when it closes, on ports 47616 and 47617. Delete that folder to remove them. For the web version, `npm run voice` installs and runs them, or point the settings to any compatible server on this computer (`POST /v1/audio/speech`, `POST /v1/audio/transcriptions`).
+1. **Local models** — whisper.cpp for listening and Kokoro (with Smart Turn) for speaking, on this computer. The desktop app installs them on request into a folder you choose (`SystemLab-voice`; a few GB, once; about 10 GB free with an NVIDIA card, 5 GB without; Windows only), then turns them on when it opens and off when it closes, on ports 47616 and 47617. Delete that folder to remove them. To run them outside the app, `npm run voice` installs and runs them, or point the settings to any compatible server on this computer (`POST /v1/audio/speech`, `POST /v1/audio/transcriptions`).
 2. **OpenAI** — when an OpenAI key is configured.
 3. **The browser** — its built-in speech synthesis and recognition, where it has them. The desktop app has no built-in recognition, so it needs 1 or 2 to hear you.
 4. **Typing** — always available, and the only option in text mode.
+
+## Cyber Lab
+
+Hands-on labs on real Linux machines that run inside the app: an [x86 emulator](https://github.com/copy/v86) in the window boots an Alpine guest, the machines are wired by a virtual switch, and the labs are checked against the actual state of the machines. Nothing to install, and the machines have no route to your network or the internet. They live in memory, so closing the app destroys them; the records, scores and audit log stay in the local database. One lab may be live at a time, with up to 1 GB of guest RAM.
+
+The guest image (kernel, initramfs and BIOS) is not in the repository. `npm run lab-image` builds it from pinned, checksum-verified Alpine packages (`services/systemlab-desktop/scripts/lab-image.lock.json`); `npm run desktop` and `npm run dev:live` do it on the first run, which needs a network connection. The image includes GPL and LGPL software (Linux, BusyBox, SeaBIOS and others), which matters if you distribute the installer.
+
+### Advanced labs (QEMU)
+
+The Docker and Kubernetes labs need 64-bit machines. The first time one is started, the desktop app asks before downloading QEMU and the guest packages (about 600 MB, about 1.6 GB on disk) into `%LOCALAPPDATA%\SystemLab-labs` or a folder you choose. Every file is pinned by SHA-256 in `services/systemlab-desktop/src/lab-qemu/lock.json`; nothing is installed in Windows.
+
+- Windows only, and needs the **Windows Hypervisor Platform** feature. Software emulation (TCG) did not finish booting in testing.
+- No snapshots or "reset" for these labs: QEMU cannot save machine state under Windows acceleration.
+- Alpine removes superseded package versions, so the lock must be refreshed from time to time: `node services/systemlab-desktop/src/lab-qemu/install.cjs <folder> --update`.
+- Tests: `LAB_QEMU_DIR=<installed folder> npx vitest run lab-qemu-e2e` in `services/systemlab-frontend`.
+
+### Remote lab host (optional)
+
+The advanced labs can run on another computer of yours: start the lab agent there and point the app at it (Labs → Remote lab host). Off by default. See [docs/LAB-AGENT.md](docs/LAB-AGENT.md).
 
 ## Layout
 
 - `services/shared` — types, validation, problem/article/component catalogs, grading keys, the pack builder and the engines (chaos simulation, Mermaid ⇄ canvas, rubric). Used by both API and web.
 - `services/systemlab-api` — NestJS API, PostgreSQL persistence, judge panel and LLM providers.
-- `services/systemlab-web` — React + Vite frontend.
+- `services/systemlab-frontend` — React + Vite frontend (the desktop app window).
 - `hub/` — community content packs and the published hub index (`hub/dist`).
 
 ## Desktop app
@@ -69,29 +88,11 @@ npm run dev:live       # development, with hot reload
 
 Data lives in the app's user folder (`%APPDATA%\SystemLab` on Windows). Saved API keys are encrypted with a key protected by your Windows account. The API only listens on `127.0.0.1` and requires a token that only the app window has. The hub content is the copy bundled with the app. To move to a PostgreSQL server later, the API uses the same table and SQL with `DATABASE_URL`; the data itself has to be copied over.
 
-## Local development
+## Development
 
-Requirements: Node.js 24+, npm, and Docker (for PostgreSQL).
+Requirements: Node.js 24+ and npm. `npm install`, then `npm run dev:live` (above). SystemLab is a desktop app only: the web app and the API are internal parts of it, not something to deploy or open in a browser.
 
-1. Copy `.env.example` to `.env` and, optionally, configure an AI provider (see below).
-2. `docker compose up -d postgres`
-3. `npm install`
-4. `npm run dev` (starts API and web together; `npm run dev:api` / `npm run dev:web` run them separately).
-5. Open `http://localhost:5173`.
-
-The Vite dev server proxies `/api` to `http://localhost:3000`. Tables are created on API start-up; the database must be UTF-8 (the Compose image is). `GET /api/health` reports API, database and judge status.
-
-### Network access
-
-The API has no authentication, so in Development the API and the Vite server only listen on this machine. To reach them from another device, on a network you trust, set `HOST=0.0.0.0` and `ALLOWED_HOSTS` for the API and run the web app with `-- --host`. A saved API key is discarded when the provider's address changes, and environment keys are only sent to the environment or default address.
-
-### Offline mode (no API, no database)
-
-`npm run dev:offline` runs the whole app in the browser: sessions and practice history are stored in `localStorage`, and the canvas, Mermaid, Chaos Lab, pre-check, DSA and project tests work exactly as with the API. AI judges, the assistant and the interview are unavailable in this mode.
-
-### Production build
-
-`npm run build` builds shared, API and web. `npm run start:api` serves the API and, when `services/systemlab-web/dist` exists (or `WEB_DIST_DIR` is set), the built web app from the same process.
+`npm run build` builds the API and the web app that the desktop app bundles; `npm run hub:build` rebuilds the hub index.
 
 ## AI judges
 
@@ -106,7 +107,7 @@ Open **Configurações** (gear icon), connect one or more providers, then choose
 | Ollama | A running Ollama (`ollama serve`) and a pulled model. No key. |
 | Azure OpenAI | Endpoint, deployment and, in Development, an API key. |
 
-Keys saved from the page are encrypted with AES-256-GCM when `SECRETS_KEY` is set in `.env`; without it they are stored in plain text and the page warns about it. Keys can also come from environment variables (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, `OLLAMA_BASE_URL`, `AZURE_OPENAI_*`).
+Keys saved from the page are encrypted with a key protected by your Windows account. Keys can also come from environment variables (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, `OLLAMA_BASE_URL`, `AZURE_OPENAI_*`).
 
 How a submission is graded:
 

@@ -16,3 +16,6 @@ postgres-data/
 
 # Playwright database, results and generated audio
 e2e/.tmp/
+
+# Cyber Lab guest, built by scripts/lab-image.cjs
+services/systemlab-desktop/lab-image/

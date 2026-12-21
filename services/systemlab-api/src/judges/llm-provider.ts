@@ -52,6 +52,8 @@ async function readJsonResponse(response: Response, provider: string): Promise<u
   return response.json();
 }
 
+const NOT_CHAT_MODEL = /embedding|whisper|tts|dall-e|moderation|image|audio|realtime|transcribe|sora|babbage|davinci/;
+
 /** OpenAI and xAI (Grok) share the Chat Completions API. */
 class OpenAiCompatibleProvider implements LlmProvider {
   constructor(readonly id: 'openai' | 'xai', private readonly credentials: ProviderCredentials) {}
@@ -82,7 +84,9 @@ class OpenAiCompatibleProvider implements LlmProvider {
   async listModels(): Promise<string[]> {
     const response = await fetch(`${this.baseUrl}/models`, { headers: this.headers(), signal: AbortSignal.timeout(20_000) });
     const body = await readJsonResponse(response, providerLabels[this.id]) as { data?: Array<{ id: string }> };
-    return (body.data ?? []).map((model) => model.id).sort();
+    const ids = (body.data ?? []).map((model) => model.id).sort();
+    // OpenAI also lists speech, image and embedding models, which cannot answer a chat.
+    return this.id === 'openai' && !this.credentials.baseUrl ? ids.filter((id) => !NOT_CHAT_MODEL.test(id)) : ids;
   }
 }
 

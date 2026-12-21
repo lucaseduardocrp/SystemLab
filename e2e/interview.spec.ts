@@ -49,6 +49,7 @@ test('a text interview: setup, stages, whiteboard, report and skills', async ({ 
 
   await report.getByRole('link', { name: 'See your skills graph' }).click();
   await expect(page.getByTestId('skill-panel')).toContainText('Overall');
+  await page.getByRole('button', { name: 'Map', exact: true }).click();
   await page.getByRole('button', { name: 'Scoping', exact: true }).click();
   await expect(page.getByTestId('skill-panel')).toContainText('/100');
   await expect(page.getByTestId('skill-panel')).toContainText('Interview');

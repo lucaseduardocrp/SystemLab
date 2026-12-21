@@ -1,0 +1,15 @@
+#!/bin/sh
+# First process of a lab machine: mounts, drivers and hostname, then busybox init.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
+dmesg -n 1
+name=$(sed -n 's/.*lab\.host=\([^ ]*\).*/\1/p' /proc/cmdline)
+hostname "${name:-lab}"
+echo "127.0.0.1 localhost $(hostname)" > /etc/hosts
+for module in ne2k_pci af_packet 8021q; do modprobe "$module" 2>/dev/null; done
+ip link set lo up
+exec /sbin/init

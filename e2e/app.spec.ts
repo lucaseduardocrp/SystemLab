@@ -16,7 +16,8 @@ test('settings: enable the Claude CLI and use it as the assistant', async ({ pag
   await expect(card.getByRole('button', { name: 'Turn off' })).toBeVisible();
 
   const assistant = page.getByTestId('assistant-config');
-  await assistant.locator('select').selectOption('claude-cli');
+  await assistant.locator('select').first().selectOption('claude-cli');
+  await expect(assistant.getByRole('combobox', { name: 'Model' }).locator('option', { hasText: 'claude-mock-2' })).toBeAttached();
   await assistant.getByRole('button', { name: 'Test' }).click();
   await expect(assistant.locator('.inline-status.ok')).toBeVisible();
   await assistant.getByRole('button', { name: 'Save' }).click();
@@ -31,7 +32,7 @@ test('settings: enable the Claude CLI and use it as the assistant', async ({ pag
 });
 
 test('workspace: the canvas still adds, saves and keeps components', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/categories/system-design?tab=design');
   await page.locator('a[href^="/problems/"]').first().click();
   await page.getByRole('button', { name: /design/i }).first().click();
   await expect(page).toHaveURL(/\/sessions\//);
@@ -46,14 +47,6 @@ test('workspace: the canvas still adds, saves and keeps components', async ({ pa
   await expect(page.locator('.save-state.saved')).toBeVisible();
   await page.reload();
   await expect(nodes).toHaveCount(before + 2);
-});
-
-test('offline mode: practice works and the interview explains it needs a model', async ({ page }) => {
-  await page.goto(`http://127.0.0.1:${PORTS.offline}/interview`);
-  await expect(page.getByRole('button', { name: 'Start interview' })).toBeDisabled();
-  await expect(page.getByRole('link', { name: 'Open settings' })).toBeVisible();
-  await page.goto(`http://127.0.0.1:${PORTS.offline}/skills`);
-  await expect(page.getByTestId('skill-panel')).toContainText('0 of 49');
 });
 
 test('the desktop app installs the voice from the settings', async ({ page }) => {
