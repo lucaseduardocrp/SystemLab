@@ -7,6 +7,7 @@ import { CodeEditor } from '../../components/CodeEditor';
 import { useElapsed } from '../../components/Countdown';
 import { Tabs } from '../../components/Tabs';
 import { Button, DifficultyBadge, EmptyState, ErrorState, PageLoading, TagChip } from '../../components/ui';
+import { categoryPath } from '../categories/catalog';
 import { useI18n } from '../../i18n';
 import { formatDuration } from '../../lib/format';
 import { Markdown } from '../../lib/markdown';
@@ -24,7 +25,7 @@ export function DsaProblemPage() {
   const { problemId = '' } = useParams();
   const m = useMessages(messages);
   const problem = dsaProblem(problemId);
-  if (!problem) return <div className="container page"><EmptyState icon={<Bug size={22} />} title={m.notFound} body={problemId} action={<Link to="/dsa">{m.back}</Link>} /></div>;
+  if (!problem) return <div className="container page"><EmptyState icon={<Bug size={22} />} title={m.notFound} body={problemId} action={<Link to={categoryPath('dsa', problemId)}>{m.back}</Link>} /></div>;
   return <Problem key={problem.id} problem={problem} />;
 }
 
@@ -85,7 +86,7 @@ function Practice({ problem, progress, update, saveError }: PracticeProps) {
     <div className="practice">
       <div className="workspace-bar">
         <div className="workspace-title">
-          <Link to="/dsa" className="icon-btn" aria-label={m.back} title={m.back}><ArrowLeft size={16} /></Link>
+          <Link to={categoryPath('dsa', problem.id)} className="icon-btn" aria-label={m.back} title={m.back}><ArrowLeft size={16} /></Link>
           <strong>{problem.title[locale]}</strong>
           <DifficultyBadge difficulty={problem.difficulty} />
         </div>

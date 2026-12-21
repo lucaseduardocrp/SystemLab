@@ -7,7 +7,8 @@ import { useAsync } from '../../lib/useAsync';
 import { messages } from './messages';
 import { completion, trackRecords } from './progress';
 
-export function TracksPage() {
+/** `only` lists the modules of one category, shown inside its page. */
+export function TracksPage({ only }: { only?: string[] }) {
   const m = useMessages(messages);
   const { locale, t } = useI18n();
   const progress = useAsync(() => trackRecords.list(), []);
@@ -15,19 +16,23 @@ export function TracksPage() {
   if (!progress.data) return <div className="container page"><ErrorState message={progress.error ?? t.common.couldNotLoad} onRetry={progress.reload} /></div>;
   const byId = new Map(progress.data.map((item) => [item.id, item]));
 
+  const shown = only ? trackModules.filter((module) => only.includes(module.id)) : trackModules;
+  const areas = trackAreas.filter((area) => shown.some((module) => trackAreaOf(module) === area));
+
   return (
-    <div className="container page">
-      <header className="page-header">
-        <p className="eyebrow">{m.eyebrow}</p>
-        <h1>{m.title} <span className="gradient-text">{m.titleAccent}</span></h1>
-        <p className="hero-lead">{m.lead}</p>
-      </header>
-      {trackAreas.map((area) => (
+    <div className={only ? undefined : 'container page'}>
+      {!only && (
+        <header className="page-header">
+          <p className="eyebrow">{m.eyebrow}</p>
+          <h1>{m.title} <span className="gradient-text">{m.titleAccent}</span></h1>
+          <p className="hero-lead">{m.lead}</p>
+        </header>
+      )}
+      {areas.map((area) => (
         <div key={area} data-testid={`area-${area}`}>
-          <h2 className="area-title">{m.areas[area]}</h2>
-          <p className="muted">{m.areaLead[area]}</p>
+          {!only && <><h2 className="area-title">{m.areas[area]}</h2><p className="muted">{m.areaLead[area]}</p></>}
           {trackLevels.map((level) => {
-            const modules = trackModules.filter((module) => trackAreaOf(module) === area && module.level === level);
+            const modules = shown.filter((module) => trackAreaOf(module) === area && module.level === level);
             if (!modules.length) return null;
             return (
               <section key={level} aria-label={`${m.areas[area]} · ${m.levels[level]}`}>

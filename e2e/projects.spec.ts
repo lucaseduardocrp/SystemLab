@@ -5,7 +5,8 @@ const scenario = projectScenario('parcel-search')!;
 
 test('a whole round: fix, extend, twist, debrief and report', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Projects' }).click();
+  await page.getByTestId('category-programming').click();
+  await page.getByRole('tab', { name: 'Projects' }).click();
   await page.getByTestId('scenario-parcel-search').getByRole('button', { name: 'Start round' }).click();
   await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
   const interviewer = page.getByTestId('interviewer');

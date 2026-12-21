@@ -1,0 +1,103 @@
+#!/bin/sh
+# A small emulated cloud for the labs: IAM users and policies, object storage and a security group.
+# It is a teaching emulator, not a provider's API. The security group is enforced with nftables and public
+# buckets are served by nginx on port 8080, so their effect is observable on the network.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+S=/var/cloud
+die() { echo "cloud: $*" >&2; exit 2; }
+valid() { case "$1" in ''|*[!A-Za-z0-9_-]*) die "invalid name: $1";; esac; }
+user() { valid "$1"; [ -d "$S/users/$1" ] || die "no such user: $1"; }
+bucket() { valid "$1"; [ -d "$S/buckets/$1" ] || die "no such bucket: $1"; }
+
+# Explicit deny wins, then any allow; nothing matching means deny.
+evaluate() {
+  decision=DENY
+  for name in $(cat "$S/users/$1/policies" 2>/dev/null); do
+    while read -r effect action resource; do
+      case "$2" in $action) ;; *) continue;; esac
+      case "$3" in $resource) ;; *) continue;; esac
+      [ "$effect" = deny ] && { echo DENY; return 1; }
+      [ "$effect" = allow ] && decision=ALLOW
+    done < "$S/policies/$name"
+  done
+  echo $decision
+  [ $decision = ALLOW ]
+}
+
+apply_sg() {
+  {
+    echo 'table inet cloud'
+    echo 'delete table inet cloud'
+    echo 'table inet cloud {'
+    echo '  chain input {'
+    echo '    type filter hook input priority 0; policy drop;'
+    echo '    iif lo accept'
+    echo '    ct state established,related accept'
+    echo '    icmp type echo-request accept'
+    while read -r port cidr; do [ -n "$port" ] && echo "    tcp dport $port ip saddr $cidr accept"; done < $S/sg
+    echo '  }'
+    echo '}'
+  } | nft -f -
+}
+
+rule() {
+  case "$1" in ''|*[!0-9]*) die "invalid port: $1";; esac
+  echo "$2" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}/[0-9]{1,2}$' || die "invalid CIDR (example 10.0.1.5/32): $2"
+}
+
+usage() {
+  cat <<'HELP'
+EMULATED CLOUD (teaching emulator, not AWS/Azure/GCP)
+  cloud iam users | show USER | policies | policy NAME
+  cloud iam create-policy NAME "allow|deny ACTION RESOURCE" ["..."]     (* is a wildcard)
+  cloud iam attach|detach USER POLICY
+  cloud iam simulate USER ACTION RESOURCE
+  cloud iam rotate-key USER | check-key KEY
+  cloud s3 ls [BUCKET] | rm BUCKET/KEY | public-access BUCKET on|off
+  cloud sg list | authorize PORT CIDR | revoke PORT CIDR
+HELP
+}
+
+case "$1 $2" in
+  'iam users') ls $S/users;;
+  'iam show') user "$3"; echo "key: $(cat $S/users/$3/key)"; echo "policies: $(tr '\n' ' ' < $S/users/$3/policies)";;
+  'iam policies') ls $S/policies;;
+  'iam policy') valid "$3"; cat "$S/policies/$3";;
+  'iam create-policy')
+    valid "$3"; name=$3; shift 3; [ $# -gt 0 ] || die 'a policy needs at least one statement'
+    for line in "$@"; do echo "$line" | grep -Eq '^(allow|deny) [^ ]+ [^ ]+$' || die "bad statement: $line"; done
+    printf '%s\n' "$@" > "$S/policies/$name";;
+  'iam attach') user "$3"; valid "$4"; [ -f "$S/policies/$4" ] || die "no such policy: $4"
+    grep -qx "$4" $S/users/$3/policies || echo "$4" >> $S/users/$3/policies;;
+  'iam detach') user "$3"; valid "$4"; sed -i "/^$4\$/d" $S/users/$3/policies;;
+  'iam simulate') user "$3"; [ -n "$5" ] || die 'usage: cloud iam simulate USER ACTION RESOURCE'; set -f; evaluate "$3" "$4" "$5";;
+  'iam rotate-key') user "$3"; echo "LABKEY$(head -c 8 /dev/urandom | od -An -tx1 | tr -d ' \n')" > $S/users/$3/key; cat $S/users/$3/key;;
+  'iam check-key') if cat $S/users/*/key | grep -qxF -- "$3"; then echo ACTIVE; else echo INVALID; exit 1; fi;;
+  's3 ls')
+    if [ -z "$3" ]; then for b in $(ls $S/buckets); do [ -L "$S/public/$b" ] && echo "$b  PUBLIC" || echo "$b  private"; done
+    else bucket "$3"; ls "$S/buckets/$3"; fi;;
+  's3 rm') b=${3%%/*}; key=${3#*/}; bucket "$b"; case "$key" in ''|*/*|.*) die 'usage: cloud s3 rm BUCKET/KEY';; esac; rm "$S/buckets/$b/$key";;
+  's3 public-access') bucket "$3"
+    case "$4" in on) ln -sfn "$S/buckets/$3" "$S/public/$3";; off) rm -f "$S/public/$3";; *) die 'use on or off';; esac;;
+  'sg list') cat $S/sg;;
+  'sg authorize') rule "$3" "$4"; grep -qxF "$3 $4" $S/sg || echo "$3 $4" >> $S/sg; apply_sg;;
+  'sg revoke') rule "$3" "$4"; grep -qxF "$3 $4" $S/sg || die 'no such rule'; grep -vxF "$3 $4" $S/sg > $S/sg.new; mv $S/sg.new $S/sg; apply_sg;;
+  'init ') # Used by the lab setup: the deliberately careless starting account.
+    mkdir -p $S/users/ci-deploy $S/policies $S/buckets/website $S/buckets/customer-data $S/public
+    echo 'allow * *' > $S/policies/AdministratorAccess
+    echo AdministratorAccess > $S/users/ci-deploy/policies
+    echo LABKEY0000c1d3a9b7 > $S/users/ci-deploy/key
+    echo '<h1>lab-storefront</h1>' > $S/buckets/website/index.html
+    echo 'ACCESS_KEY=LABKEY0000c1d3a9b7' > $S/buckets/website/deploy.env
+    printf 'name,document\nFictional Person,000.000.000-00\n' > $S/buckets/customer-data/customers.csv
+    cloud s3 public-access website on
+    cloud s3 public-access customer-data on
+    printf '22 0.0.0.0/0\n8080 0.0.0.0/0\n5432 0.0.0.0/0\n' > $S/sg
+    apply_sg
+    printf 'user root;\nworker_processes 1;\npid /run/cloud-nginx.pid;\nerror_log /var/log/nginx/cloud.log;\nevents {}\nhttp { access_log off; server { listen 8080; root /var/cloud/public; } }\n' > /etc/cloud-nginx.conf
+    mkdir -p /var/log/nginx /var/lib/nginx/tmp /run/nginx
+    nginx -c /etc/cloud-nginx.conf
+    for port in 22 5432; do setsid nc -lk -p $port -e /bin/cat </dev/null >/dev/null 2>&1 & done
+    ;;
+  *) usage; [ -z "$1" ];;
+esac

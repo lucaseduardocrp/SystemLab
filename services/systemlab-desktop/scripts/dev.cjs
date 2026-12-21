@@ -4,6 +4,7 @@ const { watch } = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { ensureLabImage } = require('./lab-image-ensure.cjs');
 
 const root = path.resolve(__dirname, '../../..');
 const desktop = path.join(root, 'services/systemlab-desktop');
@@ -76,6 +77,8 @@ async function main() {
   // The hub content and the shared package must exist before the API starts.
   const shared = spawnSync(process.execPath, [tsc, '-p', 'tsconfig.json'], { cwd: path.join(root, 'services/shared'), stdio: 'inherit' });
   if (shared.status !== 0) process.exit(1);
+
+  ensureLabImage();
 
   const apiPort = await freePort();
   process.env.API_PROXY_TARGET = `http://127.0.0.1:${apiPort}`;

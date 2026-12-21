@@ -1,0 +1,25 @@
+#!/bin/sh
+# Lab setup: a Linux machine prepared to join LAB.INTERNAL (configured, not joined).
+# Usage: lab-samba-client <address> <domain controller address>
+set -e
+echo "nameserver $2" > /etc/resolv.conf
+mkdir -p /etc/samba /var/lib/samba/private
+cat > /etc/samba/smb.conf <<CONF
+[global]
+  workgroup = LAB
+  realm = LAB.INTERNAL
+  security = ads
+  idmap config * : backend = tdb
+  idmap config * : range = 3000-7999
+CONF
+cat > /etc/krb5.conf <<CONF
+[libdefaults]
+  default_realm = LAB.INTERNAL
+  dns_lookup_kdc = false
+[realms]
+  LAB.INTERNAL = {
+    kdc = $2
+    admin_server = $2
+  }
+CONF
+echo "$2 dc.lab.internal dc" >> /etc/hosts

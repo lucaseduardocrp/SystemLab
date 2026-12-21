@@ -69,8 +69,8 @@ export function SkillsPage() {
           </div>
           <div className="skills-empty-actions">
             <Link to="/interview" className={buttonClass({ variant: 'primary', size: 'sm' })}><Mic size={14} />{m.start.interview}</Link>
-            <Link to="/dsa" className={buttonClass({ size: 'sm' })}><Code2 size={14} />{m.start.dsa}</Link>
-            <Link to="/tracks" className={buttonClass({ size: 'sm' })}><Layers size={14} />{m.start.tracks}</Link>
+            <Link to="/categories/programming?tab=dsa" className={buttonClass({ size: 'sm' })}><Code2 size={14} />{m.start.dsa}</Link>
+            <Link to="/" className={buttonClass({ size: 'sm' })}><Layers size={14} />{m.start.tracks}</Link>
           </div>
         </section>
       ) : (

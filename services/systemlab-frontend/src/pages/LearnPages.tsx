@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Clock, Package } from 'lucide-react';
 import { articleCategories } from '@shared/catalog/articles';
 import { api } from '../api';
 import { Button, DifficultyBadge, ErrorState, PageLoading } from '../components/ui';
+import { categoryPath } from '../features/categories/catalog';
 import { useI18n } from '../i18n';
 import { padNumber } from '../lib/format';
 import { Markdown } from '../lib/markdown';
@@ -12,7 +13,7 @@ import { useAsync } from '../lib/useAsync';
 /** Sentinel for "every category"; article categories come from content and are never empty. */
 const ALL = '';
 
-export function LearnPage() {
+export function LearnPage({ embedded = false }: { embedded?: boolean }) {
   const { t } = useI18n();
   const list = useAsync(() => api.listArticles(), []);
   const [category, setCategory] = useState<string>(ALL);
@@ -22,12 +23,14 @@ export function LearnPage() {
   const items = all.filter((article) => category === ALL || article.category === category);
 
   return (
-    <div className="container page">
-      <header className="page-header">
-        <p className="eyebrow">{t.learn.eyebrow}</p>
-        <h1>{t.learn.title} <span className="gradient-text">{t.learn.titleAccent}</span></h1>
-        <p className="hero-lead">{t.learn.lead}</p>
-      </header>
+    <div className={embedded ? undefined : 'container page'}>
+      {!embedded && (
+        <header className="page-header">
+          <p className="eyebrow">{t.learn.eyebrow}</p>
+          <h1>{t.learn.title} <span className="gradient-text">{t.learn.titleAccent}</span></h1>
+          <p className="hero-lead">{t.learn.lead}</p>
+        </header>
+      )}
       <div className="toolbar">
         <div className="toolbar-group" role="group" aria-label={t.learn.filterByCategory}>
           {categories.map((item) => (
@@ -63,7 +66,7 @@ export function ArticlePage() {
 
   return (
     <div className="container page">
-      <Link to="/learn" className="back-link"><ArrowLeft size={14} />{t.learn.back}</Link>
+      <Link to={categoryPath('learn', slug)} className="back-link"><ArrowLeft size={14} />{t.learn.back}</Link>
       <div className="article-layout">
         <article>
           <p className="eyebrow">// {item.category.toUpperCase()} · {item.readingMinutes} MIN{item.source ? ` · ${item.source.packName.toUpperCase()}` : ''}</p>

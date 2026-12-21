@@ -1,7 +1,9 @@
-// Assembles app/: the API bundled into one file, the built web app and the hub content.
+// Assembles app/: the API bundled into one file, the built web app, the Cyber Lab image and the hub content.
 const { cpSync, rmSync } = require('node:fs');
 const path = require('node:path');
 const { build } = require('esbuild');
+const { buildLabRuntime } = require('./lab-runtime.cjs');
+const { ensureLabImage, files: labImageFiles } = require('./lab-image-ensure.cjs');
 
 const root = path.resolve(__dirname, '../../..');
 const out = path.resolve(__dirname, '../app');
@@ -25,6 +27,11 @@ async function main() {
   });
   cpSync(path.join(root, 'services/systemlab-frontend/dist'), path.join(out, 'web'), { recursive: true });
   cpSync(path.join(root, 'hub/dist'), path.join(out, 'hub'), { recursive: true });
+  // Driver B: the runtime for the main process and the guest files its image is built from.
+  buildLabRuntime(path.join(out, 'lab-qemu.cjs'));
+  cpSync(path.join(__dirname, 'lab-guest'), path.join(out, 'lab-guest'), { recursive: true });
+  const labImage = ensureLabImage();
+  for (const name of labImageFiles) cpSync(path.join(labImage, name), path.join(out, 'web/lab-image', name));
 }
 
 main().catch((error) => { console.error(error); process.exit(1); });

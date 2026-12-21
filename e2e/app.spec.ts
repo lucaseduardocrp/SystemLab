@@ -16,7 +16,8 @@ test('settings: enable the Claude CLI and use it as the assistant', async ({ pag
   await expect(card.getByRole('button', { name: 'Turn off' })).toBeVisible();
 
   const assistant = page.getByTestId('assistant-config');
-  await assistant.locator('select').selectOption('claude-cli');
+  await assistant.locator('select').first().selectOption('claude-cli');
+  await expect(assistant.getByRole('combobox', { name: 'Model' }).locator('option', { hasText: 'claude-mock-2' })).toBeAttached();
   await assistant.getByRole('button', { name: 'Test' }).click();
   await expect(assistant.locator('.inline-status.ok')).toBeVisible();
   await assistant.getByRole('button', { name: 'Save' }).click();
@@ -31,7 +32,7 @@ test('settings: enable the Claude CLI and use it as the assistant', async ({ pag
 });
 
 test('workspace: the canvas still adds, saves and keeps components', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/categories/system-design?tab=design');
   await page.locator('a[href^="/problems/"]').first().click();
   await page.getByRole('button', { name: /design/i }).first().click();
   await expect(page).toHaveURL(/\/sessions\//);

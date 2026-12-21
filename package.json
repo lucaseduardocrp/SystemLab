@@ -14,6 +14,7 @@
     "build:frontend": "npm run build --workspace services/systemlab-frontend",
     "desktop": "npm run build:desktop && npm start --workspace services/systemlab-desktop",
     "dev:live": "npm run dev:live --workspace services/systemlab-desktop",
+    "lab-image": "node services/systemlab-desktop/scripts/lab-image.cjs",
     "voice": "node services/systemlab-desktop/scripts/voice.cjs",
     "desktop:dist": "npm run build:desktop && npm run dist --workspace services/systemlab-desktop",
     "build:desktop": "npm run build:api && npm run build:frontend && npm run bundle --workspace services/systemlab-desktop",

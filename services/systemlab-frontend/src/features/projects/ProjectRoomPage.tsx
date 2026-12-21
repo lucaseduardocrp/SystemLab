@@ -7,6 +7,7 @@ import { CodeEditor } from '../../components/CodeEditor';
 import { Countdown, useElapsed } from '../../components/Countdown';
 import { Tabs } from '../../components/Tabs';
 import { Button, EmptyState, ErrorState, PageLoading } from '../../components/ui';
+import { categoryPath } from '../categories/catalog';
 import { useI18n } from '../../i18n';
 import { Markdown } from '../../lib/markdown';
 import { useMessages } from '../../lib/messages';
@@ -32,7 +33,7 @@ function Loader({ roundId }: { roundId: string }) {
   const state = useRecord(projectRecords, roundId, () => emptyRound(roundId));
   if (!state.record) return state.error ? <div className="container page"><ErrorState message={state.error} /></div> : <PageLoading />;
   const scenario = projectScenario(state.record.scenarioId);
-  if (!scenario) return <div className="container page"><EmptyState icon={<FlaskConical size={22} />} title={m.notFound} body={roundId} action={<Link to="/projects">{m.back}</Link>} /></div>;
+  if (!scenario) return <div className="container page"><EmptyState icon={<FlaskConical size={22} />} title={m.notFound} body={roundId} action={<Link to={categoryPath('projects', state.record.scenarioId)}>{m.back}</Link>} /></div>;
   return <Room scenario={scenario} round={state.record} update={state.update} flush={state.flush} />;
 }
 
@@ -120,7 +121,7 @@ function Room({ scenario, round, update, flush }: RoomProps) {
     <div className="practice">
       <div className="workspace-bar">
         <div className="workspace-title">
-          <Link to="/projects" className="icon-btn" aria-label={m.back} title={m.back}><ArrowLeft size={16} /></Link>
+          <Link to={categoryPath('projects', scenario.id)} className="icon-btn" aria-label={m.back} title={m.back}><ArrowLeft size={16} /></Link>
           <strong>{scenario.title[locale]}</strong>
           <span className="mono-dim">{scenario.company}</span>
         </div>

@@ -133,7 +133,7 @@ function HubView({ listing, reload }: { listing: HubListing; reload: () => void 
               <div className="pack-actions">
                 {pack.status === 'available' && <Button variant="primary" size="sm" disabled={busy !== null} onClick={() => void install(pack.id, pack.name)}>{busy === pack.id ? <LoaderCircle size={14} className="spin" /> : <Download size={14} />}{t.hub.download}</Button>}
                 {pack.status === 'update' && <Button variant="primary" size="sm" disabled={busy !== null} onClick={() => void install(pack.id, pack.name)}>{busy === pack.id ? <LoaderCircle size={14} className="spin" /> : <RefreshCw size={14} />}{t.hub.update(pack.installedVersion, pack.version)}</Button>}
-                {pack.status !== 'available' && <Link className={buttonClass({ size: 'sm' })} to={`/?pack=${pack.id}`}>{t.hub.viewChallenges}</Link>}
+                {pack.status !== 'available' && <Link className={buttonClass({ size: 'sm' })} to={`/categories/system-design?tab=design&pack=${pack.id}`}>{t.hub.viewChallenges}</Link>}
               </div>
             </article>
           ))}

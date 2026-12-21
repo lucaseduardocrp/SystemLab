@@ -1,0 +1,13 @@
+#!/bin/sh
+# Lab setup: a Samba Active Directory domain controller for LAB.INTERNAL, provisioned offline.
+# Usage: lab-samba-dc <address>
+set -e
+ip route add default dev eth0 2>/dev/null || true
+echo "$1 dc.lab.internal dc" >> /etc/hosts
+rm -f /etc/samba/smb.conf
+samba-tool domain provision --realm=LAB.INTERNAL --domain=LAB --server-role=dc --dns-backend=SAMBA_INTERNAL \
+  --adminpass=Lab.Admin.2026 --host-ip="$1" --option="dns forwarder = 127.0.0.1" >/var/log/provision.log 2>&1 || { tail -c 2000 /var/log/provision.log; exit 1; }
+cp /var/lib/samba/private/krb5.conf /etc/krb5.conf
+echo "nameserver $1" > /etc/resolv.conf
+samba -D
+i=0; until smbclient -L localhost -U 'Administrator%Lab.Admin.2026' >/dev/null 2>&1; do i=$((i+1)); [ $i -lt 90 ] || { tail -c 2000 /var/log/samba/log.samba; exit 1; }; sleep 1; done

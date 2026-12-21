@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Check, CircleCheck, CircleX, Gavel, KeyRound, LoaderCircle, RefreshCw, Save, Scale, ShieldAlert, Settings2, Sparkles, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Check, CircleCheck, CircleX, Gavel, KeyRound, LoaderCircle, Save, Scale, ShieldAlert, Settings2, Sparkles, Trash2 } from 'lucide-react';
 import { api } from '../api';
 import { Modal } from '../components/Modal';
 import { Button, ErrorState, PageLoading } from '../components/ui';
 import { AssistantSection, CliSection, VoiceSection } from '../features/settings/AiSettings';
+import { ModelSelect } from '../features/settings/ModelSelect';
 import { useI18n } from '../i18n';
 import { useAsync } from '../lib/useAsync';
 import type { JudgeAssignment, JudgeRole, ProviderId, ProviderStatus, PublicSettings } from '../types';
@@ -147,28 +148,10 @@ function JudgesSection({ settings, onSaved }: { settings: PublicSettings; onSave
   const { t, locale } = useI18n();
   const [judges, setJudges] = useState<Record<JudgeRole, JudgeAssignment>>(settings.judges);
   const [samples, setSamples] = useState(settings.samples);
-  const [models, setModels] = useState<Partial<Record<ProviderId, string[]>>>({});
-  const [modelErrors, setModelErrors] = useState<Partial<Record<ProviderId, string>>>({});
   const [tests, setTests] = useState<Partial<Record<JudgeRole, { running: boolean; text?: string; ok?: boolean }>>>({});
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   const configured = settings.providers.filter((provider) => provider.configured);
-
-  async function loadModels(provider: ProviderId, force = false) {
-    if (!force && models[provider]) return;
-    setModelErrors((current) => ({ ...current, [provider]: undefined }));
-    try {
-      const items = await api.listProviderModels(provider);
-      setModels((current) => ({ ...current, [provider]: items }));
-    } catch (error) {
-      setModelErrors((current) => ({ ...current, [provider]: error instanceof Error ? error.message : t.settings.listModelsFailed }));
-    }
-  }
-
-  useEffect(() => {
-    for (const assignment of Object.values(judges)) if (assignment.provider && configured.some((item) => item.id === assignment.provider)) void loadModels(assignment.provider);
-    // Load model lists once for the providers already assigned.
-  }, []);
 
   function assign(role: JudgeRole, patch: Partial<JudgeAssignment>) {
     setSaved(null);
@@ -177,7 +160,6 @@ function JudgesSection({ settings, onSaved }: { settings: PublicSettings; onSave
       if (patch.provider !== undefined && patch.provider !== current[role].provider) next.model = patch.provider ? providerHelp[patch.provider].suggested ?? null : null;
       return { ...current, [role]: next };
     });
-    if (patch.provider) void loadModels(patch.provider);
   }
 
   async function test(role: JudgeRole) {
@@ -225,11 +207,7 @@ function JudgesSection({ settings, onSaved }: { settings: PublicSettings; onSave
                     {configured.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}
                   </select>
                 </label>
-                <label className="field"><span>{t.settings.model} {assignment.provider && <button type="button" className="link-button" onClick={() => void loadModels(assignment.provider!, true)} title={t.settings.reloadModels}><RefreshCw size={11} /></button>}</span>
-                  <input list={`models-${role.id}`} value={assignment.model ?? ''} onChange={(event) => assign(role.id, { model: event.target.value })} placeholder={assignment.provider ? t.settings.modelPlaceholder : '—'} disabled={!assignment.provider} />
-                  <datalist id={`models-${role.id}`}>{(assignment.provider ? models[assignment.provider] ?? [] : []).map((model) => <option key={model} value={model} />)}</datalist>
-                  {assignment.provider && modelErrors[assignment.provider] && <small className="form-error">{modelErrors[assignment.provider]}</small>}
-                </label>
+                <ModelSelect provider={assignment.provider} value={assignment.model} onChange={(model) => assign(role.id, { model })} />
                 <div className="judge-row-test">
                   <Button size="sm" disabled={!assignment.provider || !assignment.model || state?.running} onClick={() => void test(role.id)}>{state?.running ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />}{t.settings.test}</Button>
                   {state?.text && <span className={`inline-status ${state.ok ? 'ok' : 'error'}`} title={state.text}>{state.text}</span>}

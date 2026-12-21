@@ -10,7 +10,8 @@ const solution = `function pairSum(nums, target) {
 
 test('lists and filters the problems', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'DSA' }).click();
+  await page.getByTestId('category-programming').click();
+  await page.getByRole('tab', { name: 'DSA' }).click();
   await expect(page.locator('.card-link')).toHaveCount(12);
   await page.getByRole('textbox', { name: 'Search problems' }).fill('island');
   await expect(page.locator('.card-link')).toHaveCount(1);

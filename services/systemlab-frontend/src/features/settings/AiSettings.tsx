@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { desktopVoice } from '../../voice/desktop';
 import { Bot, Check, CircleCheck, CircleX, LoaderCircle, Mic, Save, SquareTerminal } from 'lucide-react';
 import { DesktopVoicePanel } from './DesktopVoicePanel';
+import { ModelSelect } from './ModelSelect';
 import type { CliStatus } from '@shared/types/entities';
 import { api } from '../../api';
 import { ai } from '../../api/ai';
@@ -16,7 +17,7 @@ const messages = {
     cliTitle: 'Command-line AI', cliLead: 'Use Claude Code, Codex or Gemini CLI with the login you already have, without an API key. SystemLab runs them with no tools, in an empty folder.',
     detected: (version: string) => `Installed · ${version}`, missing: 'Not found on this computer', checking: 'Looking…', enable: 'Use this CLI', enabled: 'Enabled', disable: 'Turn off',
     assistantTitle: 'Assistant AI', assistantLead: 'Interviews you, helps with code and grades project rounds. The judges below are configured separately.',
-    provider: 'Provider', model: 'Model', choose: 'Choose…', save: 'Save', saved: 'Saved.', test: 'Test', answered: 'It answers.', none: 'Connect a provider or enable a CLI first.',
+    provider: 'Provider', choose: 'Choose…', save: 'Save', saved: 'Saved.', test: 'Test', answered: 'It answers.', none: 'Connect a provider or enable a CLI first.',
     voiceTitle: 'Voice', voiceLead: 'The mock interview speaks and listens with the local services (Kokoro on port 47616, whisper.cpp on 47617), falling back to OpenAI with your key and then to the browser.',
     tts: 'Voice service (Kokoro) address', stt: 'Transcription service (Whisper) address', speaks: 'Speaks with', listens: 'Listens with',
     engines: { local: 'this computer', openai: 'OpenAI', none: 'the browser (or typing)' },
@@ -25,7 +26,7 @@ const messages = {
     cliTitle: 'IA por linha de comando', cliLead: 'Use o Claude Code, Codex ou Gemini CLI com o login que você já tem, sem chave de API. O SystemLab os executa sem ferramentas, numa pasta vazia.',
     detected: (version: string) => `Instalado · ${version}`, missing: 'Não encontrado neste computador', checking: 'Procurando…', enable: 'Usar esta CLI', enabled: 'Ativada', disable: 'Desativar',
     assistantTitle: 'IA assistente', assistantLead: 'Faz a entrevista, ajuda no código e corrige as rodadas de projeto. Os juízes abaixo são configurados à parte.',
-    provider: 'Provedor', model: 'Modelo', choose: 'Escolha…', save: 'Salvar', saved: 'Salvo.', test: 'Testar', answered: 'Respondeu.', none: 'Conecte um provedor ou ative uma CLI primeiro.',
+    provider: 'Provedor', choose: 'Escolha…', save: 'Salvar', saved: 'Salvo.', test: 'Testar', answered: 'Respondeu.', none: 'Conecte um provedor ou ative uma CLI primeiro.',
     voiceTitle: 'Voz', voiceLead: 'A entrevista simulada fala e ouve com os serviços locais (Kokoro na porta 47616, whisper.cpp na 47617), depois OpenAI com a sua chave e, por fim, o navegador.',
     tts: 'Endereço do serviço de voz (Kokoro)', stt: 'Endereço do serviço de transcrição (Whisper)', speaks: 'Fala com', listens: 'Ouve com',
     engines: { local: 'este computador', openai: 'OpenAI', none: 'o navegador (ou digitação)' },
@@ -82,17 +83,14 @@ export function AssistantSection({ settings, onSaved }: SectionProps) {
   const m = useMessages(messages);
   const [draft, setDraft] = useState<JudgeAssignment | null>(null);
   const assignment = draft ?? settings.assistant;
-  const [models, setModels] = useState<string[]>([]);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const configured = settings.providers.filter((provider) => provider.configured);
 
   function choose(provider: ProviderId | null) {
     setStatus(null);
-    setModels([]);
     const suggested = provider?.endsWith('-cli') ? 'default' : provider === 'anthropic' ? 'claude-opus-5-5' : null;
     setDraft({ provider, model: suggested });
-    if (provider) api.listProviderModels(provider).then(setModels, () => setModels([]));
   }
 
   async function run(action: () => Promise<{ ok: boolean; text: string }>) {
@@ -129,10 +127,7 @@ export function AssistantSection({ settings, onSaved }: SectionProps) {
               {configured.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}
             </select>
           </label>
-          <label className="field"><span>{m.model}</span>
-            <input list="models-assistant" value={assignment.model ?? ''} disabled={!assignment.provider} onChange={(event) => setDraft({ ...assignment, model: event.target.value })} />
-            <datalist id="models-assistant">{models.map((model) => <option key={model} value={model} />)}</datalist>
-          </label>
+          <ModelSelect provider={assignment.provider} value={assignment.model} onChange={(model) => setDraft({ ...assignment, model })} />
         </div>
         <div className="provider-actions">
           <Button variant="primary" size="sm" disabled={busy || !assignment.provider || !assignment.model} onClick={() => void save()}><Save size={14} />{m.save}</Button>

@@ -2,6 +2,12 @@ import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { ArrowLeft, Compass } from 'lucide-react';
 import { TopBar } from './components/TopBar';
 import { DsaListPage } from './features/dsa/DsaListPage';
+import { CategoriesPage } from './features/categories/CategoriesPage';
+import { CategoryPage } from './features/categories/CategoryPage';
+import { LabRoomPage } from './features/lab/LabRoomPage';
+import { LabsPage } from './features/lab/LabsPage';
+import { SandboxPage } from './features/lab/SandboxPage';
+import { useLabSession } from './features/lab/store';
 import { DsaProblemPage } from './features/dsa/DsaProblemPage';
 import { InterviewRoomPage } from './features/interview/InterviewRoomPage';
 import { InterviewSetupPage } from './features/interview/InterviewSetupPage';
@@ -17,7 +23,6 @@ import { EvaluationPage } from './pages/EvaluationPage';
 import { HubPage } from './pages/HubPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ArticlePage, LearnPage } from './pages/LearnPages';
-import { LibraryPage } from './pages/LibraryPage';
 import { ProblemPage } from './pages/ProblemPage';
 import { SessionsPage } from './pages/SessionsPage';
 import { WorkspacePage } from './workspace/WorkspacePage';
@@ -26,15 +31,19 @@ function App() {
   const { t } = useI18n();
   const { pathname } = useLocation();
   // These screens fill the window and scroll inside their own panes.
-  const inWorkspace = /^\/(sessions|dsa|projects|interview)\/[^/]+$/.test(pathname) || /^\/tracks\/[^/]+\/challenges\//.test(pathname);
+  const lab = useLabSession();
+  // A lab page is a workspace only once its machines run; before that it is a normal page.
+  const inLabRoom = lab?.phase === 'running' && pathname === `/labs/${lab.lab.slug}`;
+  const inWorkspace = inLabRoom || /^\/(sessions|dsa|projects|interview)\/[^/]+$/.test(pathname) || /^\/tracks\/[^/]+\/challenges\//.test(pathname);
   // Top-level list pages have no header; give them a way back home. Detail pages carry their own back link.
-  const listPage = /^\/(sessions|dsa|projects|interview|skills|tracks|learn|hub|settings)$/.test(pathname);
+  const listPage = /^\/(sessions|dsa|projects|interview|skills|tracks|learn|hub|settings|labs|categories\/[^/]+)$/.test(pathname);
   return (
     <div className={`app${inWorkspace ? ' app-workspace' : ''}`}>
       <TopBar />
       {listPage && <div className="container page-back"><Link to="/" className="back-link"><ArrowLeft size={14} />{t.topbar.home}</Link></div>}
       <Routes>
-        <Route path="/" element={<LibraryPage />} />
+        <Route path="/" element={<CategoriesPage />} />
+        <Route path="/categories/:categoryId" element={<CategoryPage />} />
         <Route path="/problems/:problemId" element={<ProblemPage />} />
         <Route path="/sessions" element={<SessionsPage />} />
         <Route path="/sessions/:sessionId" element={<WorkspacePage />} />
@@ -46,6 +55,9 @@ function App() {
         <Route path="/interview" element={<InterviewSetupPage />} />
         <Route path="/interview/:interviewId" element={<InterviewRoomPage />} />
         <Route path="/skills" element={<SkillsPage />} />
+        <Route path="/labs" element={<LabsPage />} />
+        <Route path="/labs/sandbox" element={<SandboxPage />} />
+        <Route path="/labs/:slug" element={<LabRoomPage />} />
         <Route path="/tracks" element={<TracksPage />} />
         <Route path="/tracks/:moduleId" element={<TrackModulePage />} />
         <Route path="/tracks/:moduleId/challenges/:challengeId" element={<ChallengePage />} />

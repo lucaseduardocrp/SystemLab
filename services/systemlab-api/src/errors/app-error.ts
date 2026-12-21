@@ -32,6 +32,8 @@ const resourceNames: Record<string, Localized> = {
   Session: localized('Sessão', 'Session'),
   Evaluation: localized('Avaliação', 'Evaluation'),
   Record: localized('Registro', 'Record'),
+  Environment: localized('Ambiente', 'Environment'),
+  Attempt: localized('Tentativa', 'Attempt'),
 };
 
 export function notFound(resource: string, id: string): AppError {

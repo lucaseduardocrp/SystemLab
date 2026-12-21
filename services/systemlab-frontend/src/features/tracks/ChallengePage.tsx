@@ -6,6 +6,7 @@ import { AssistantChat } from '../../components/AssistantChat';
 import { CodeEditor } from '../../components/CodeEditor';
 import { Tabs } from '../../components/Tabs';
 import { Button, EmptyState, ErrorState, PageLoading } from '../../components/ui';
+import { categoryPath } from '../categories/catalog';
 import { useI18n } from '../../i18n';
 import { Markdown } from '../../lib/markdown';
 import { useMessages } from '../../lib/messages';
@@ -28,7 +29,7 @@ export function ChallengePage() {
   const m = useMessages(messages);
   const module = trackModule(moduleId);
   const challenge = module && trackChallenge(module, challengeId);
-  if (!module || !challenge) return <div className="container page"><EmptyState icon={<Compass size={22} />} title={m.notFound} body={challengeId} action={<Link to="/tracks">{m.back}</Link>} /></div>;
+  if (!module || !challenge) return <div className="container page"><EmptyState icon={<Compass size={22} />} title={m.notFound} body={challengeId} action={<Link to={categoryPath('tracks', moduleId)}>{m.back}</Link>} /></div>;
   return <Loaded key={`${module.id}/${challenge.id}`} module={module} challenge={challenge} />;
 }
 

@@ -6,6 +6,7 @@ import { projectScenario, type ProjectScenario } from '@shared/projects';
 import { moduleQuestions, PASS_SCORE, trackModule, type TrackModule } from '@shared/tracks';
 import { Tabs } from '../../components/Tabs';
 import { Button, DifficultyBadge, EmptyState, ErrorState, PageLoading } from '../../components/ui';
+import { categoryPath } from '../categories/catalog';
 import { useI18n } from '../../i18n';
 import { Markdown } from '../../lib/markdown';
 import { useMessages } from '../../lib/messages';
@@ -21,7 +22,7 @@ export function TrackModulePage() {
   const { moduleId = '' } = useParams();
   const m = useMessages(messages);
   const module = trackModule(moduleId);
-  if (!module) return <div className="container page"><EmptyState icon={<Compass size={22} />} title={m.notFound} body={moduleId} action={<Link to="/tracks">{m.back}</Link>} /></div>;
+  if (!module) return <div className="container page"><EmptyState icon={<Compass size={22} />} title={m.notFound} body={moduleId} action={<Link to={categoryPath('tracks', moduleId)}>{m.back}</Link>} /></div>;
   return <Loaded key={module.id} module={module} />;
 }
 
@@ -51,7 +52,7 @@ function Module({ module, progress, update, flush, saveError }: ModuleProps) {
 
   return (
     <div className="container page">
-      <Link to="/tracks" className="back-link"><ArrowLeft size={14} />{m.back}</Link>
+      <Link to={categoryPath('tracks', module.id)} className="back-link"><ArrowLeft size={14} />{m.back}</Link>
       <header className="page-header">
         <p className="eyebrow">{m.levels[module.level]}</p>
         <h1>{module.title[locale]}</h1>

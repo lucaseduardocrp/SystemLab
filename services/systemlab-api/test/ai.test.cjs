@@ -68,6 +68,7 @@ test('a CLI is detected, enabled and used without any API key in its environment
   assert.equal(detected.find((item) => item.id === 'codex-cli').installed, false);
   const enabled = (await call('PUT', '/settings', { providers: { 'claude-cli': { enabled: true } }, assistant: { provider: 'claude-cli', model: 'default' } })).json();
   assert.equal(enabled.providers.find((item) => item.id === 'claude-cli').configured, true);
+  assert.deepEqual((await call('GET', '/settings/providers/claude-cli/models')).json().items, ['default', 'claude-mock-1', 'claude-mock-2']);
   process.env.ANTHROPIC_API_KEY = 'must-not-reach-the-cli';
   const answer = await chat([{ role: 'user', content: 'give me a hint' }]);
   delete process.env.ANTHROPIC_API_KEY;

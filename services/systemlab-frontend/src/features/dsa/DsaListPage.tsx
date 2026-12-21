@@ -11,7 +11,7 @@ import { dsaRecords } from './progress';
 
 const difficulties = ['Easy', 'Medium'] as const;
 
-export function DsaListPage() {
+export function DsaListPage({ embedded = false }: { embedded?: boolean }) {
   const m = useMessages(messages);
   const { locale, t } = useI18n();
   const progress = useAsync(() => dsaRecords.list(), []);
@@ -27,12 +27,14 @@ export function DsaListPage() {
   const solved = dsaProblems.filter((problem) => byId.get(problem.id)?.solved).length;
 
   return (
-    <div className="container page">
-      <header className="page-header">
-        <p className="eyebrow">{m.eyebrow}</p>
-        <h1>{m.title} <span className="gradient-text">{m.titleAccent}</span></h1>
-        <p className="hero-lead">{m.lead}</p>
-      </header>
+    <div className={embedded ? undefined : 'container page'}>
+      {!embedded && (
+        <header className="page-header">
+          <p className="eyebrow">{m.eyebrow}</p>
+          <h1>{m.title} <span className="gradient-text">{m.titleAccent}</span></h1>
+          <p className="hero-lead">{m.lead}</p>
+        </header>
+      )}
       <div className="toolbar">
         <div className="toolbar-group">
           <Button size="sm" variant="toggle" active={!difficulty} onClick={() => setDifficulty(null)}>{m.all}</Button>

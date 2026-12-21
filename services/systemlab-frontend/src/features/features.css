@@ -310,3 +310,6 @@
 .skill-status.status-developing { color: var(--caution-fg); }
 @media (max-width: 1100px) { .skills-areas { grid-template-columns: 1fr; } }
 @media (max-width: 900px) { .skills-layout, .skills-focus { grid-template-columns: 1fr; } .skills-layout > .skill-panel { position: static; } }
+
+.category-tabs { margin-bottom: var(--space-24); }
+.category-tabs .side-tabs { flex-wrap: wrap; padding: 0; }

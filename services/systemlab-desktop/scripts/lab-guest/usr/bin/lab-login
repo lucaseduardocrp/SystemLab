@@ -1,0 +1,4 @@
+#!/bin/sh
+export HOME=/root TERM=vt100
+cd /root
+exec /bin/sh -l

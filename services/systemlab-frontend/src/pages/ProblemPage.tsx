@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookOpen, Clock, Gavel, Lightbulb, Package, Play } from 'lucide-react';
 import { api } from '../api';
 import { Button, DifficultyBadge, ErrorState, PageLoading, TagChip, VerdictBadge } from '../components/ui';
+import { categoryPath } from '../features/categories/catalog';
 import { useI18n } from '../i18n';
 import { formatNumber, padNumber, relativeTime } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
@@ -37,7 +38,7 @@ export function ProblemPage() {
 
   return (
     <div className="container page">
-      <Link to="/" className="back-link"><ArrowLeft size={14} />{t.problem.back}</Link>
+      <Link to={categoryPath('design', problemId)} className="back-link"><ArrowLeft size={14} />{t.problem.back}</Link>
       <header className="problem-header">
         <div className="problem-header-meta">
           <span className="mono-dim">{padNumber(item.number)}</span>

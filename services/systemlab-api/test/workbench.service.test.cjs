@@ -146,13 +146,14 @@ test('hub packs install with checksum verification and merge into the catalog wi
   const listing = await hub.listing();
   assert.equal(listing.error, null);
   assert.equal(listing.packs[0].status, 'available');
+  const coreCount = (await service.listProblems({})).items.length;
   const installed = await hub.install('distributed-classics');
   assert.equal(installed.problemCount, 2);
   assert.equal((await hub.listing()).packs[0].status, 'installed');
 
   const problem = await service.getProblem('distributed-classics.job-scheduler');
   assert.equal(problem.source.packId, 'distributed-classics');
-  assert.equal(problem.number, 32, 'pack problems continue the core numbering in file order');
+  assert.equal(problem.number, coreCount + 2, 'pack problems continue the core numbering in file order');
   assert.deepEqual(problem.relatedArticles, ['distributed-classics.consensus-and-leases', 'message-queues', 'idempotency']);
   const article = await service.getArticle('distributed-classics.crdt-and-ot');
   assert.deepEqual(article.relatedProblems, ['distributed-classics.collaborative-editor', 'file-sync']);

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Lab setup: starts Docker and builds the offline base image "lab/base:1" from busybox.
+set -e
+mount -t cgroup2 none /sys/fs/cgroup
+setsid dockerd </dev/null >/var/log/docker.log 2>&1 &
+i=0; until docker info >/dev/null 2>&1; do i=$((i+1)); [ $i -lt 90 ] || { tail -c 2000 /var/log/docker.log; exit 1; }; sleep 1; done
+root=$(mktemp -d)
+mkdir -p "$root/bin" "$root/etc" "$root/lib" "$root/tmp"
+chmod 1777 "$root/tmp"
+cp /bin/busybox /bin/busybox-extras "$root/bin/"
+cp /lib/ld-musl-x86_64.so.1 "$root/lib/"
+for applet in sh echo cat id ls sleep wget mkdir chown chmod env whoami; do ln -s busybox "$root/bin/$applet"; done
+ln -s busybox-extras "$root/bin/httpd"
+echo 'root:x:0:0:root:/root:/bin/sh' > "$root/etc/passwd"
+echo 'root:x:0:' > "$root/etc/group"
+tar -C "$root" -c . | docker import --change 'ENV PATH=/bin' - lab/base:1 >/dev/null
+rm -rf "$root"

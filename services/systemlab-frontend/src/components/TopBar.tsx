@@ -77,14 +77,9 @@ function HomeHeader() {
       <div className="topbar-inner">
         <Logo />
         <nav className="topnav" aria-label={t.topbar.navigation}>
-          <NavLink to="/" end>{t.topbar.library}</NavLink>
-          <NavLink to="/tracks">{locale === 'en' ? 'Tracks' : 'Trilhas'}</NavLink>
-          <NavLink to="/dsa">DSA</NavLink>
-          <NavLink to="/projects">{locale === 'en' ? 'Projects' : 'Projetos'}</NavLink>
+          <NavLink to="/" end>Labs</NavLink>
           <NavLink to="/interview">{locale === 'en' ? 'Interview' : 'Entrevista'}</NavLink>
           <NavLink to="/skills">{locale === 'en' ? 'Skills' : 'Habilidades'}</NavLink>
-          <NavLink to="/learn">{t.topbar.learn}</NavLink>
-          <NavLink to="/hub">{t.topbar.hub}</NavLink>
           <NavLink to="/sessions">{t.topbar.sessions}</NavLink>
         </nav>
         <div className="topbar-right">

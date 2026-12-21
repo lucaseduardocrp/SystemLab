@@ -12,7 +12,7 @@ import { createRound, projectRecords } from './records';
 
 const totalMinutes = (scenario: ProjectScenario) => projectPhases.reduce((sum, phase) => sum + scenario.minutes[phase], 0);
 
-export function ProjectsPage() {
+export function ProjectsPage({ only }: { only?: string[] }) {
   const m = useMessages(messages);
   const { locale, t } = useI18n();
   const navigate = useNavigate();
@@ -27,16 +27,21 @@ export function ProjectsPage() {
     }
   }
 
+  const scenarios = only ? projectScenarios.filter((scenario) => only.includes(scenario.id)) : projectScenarios;
+  const history = (rounds.data ?? []).filter((round) => !only || only.includes(round.scenarioId));
+
   return (
-    <div className="container page">
-      <header className="page-header">
-        <p className="eyebrow">{m.eyebrow}</p>
-        <h1>{m.title} <span className="gradient-text">{m.titleAccent}</span></h1>
-        <p className="hero-lead">{m.lead}</p>
-      </header>
+    <div className={only ? undefined : 'container page'}>
+      {!only && (
+        <header className="page-header">
+          <p className="eyebrow">{m.eyebrow}</p>
+          <h1>{m.title} <span className="gradient-text">{m.titleAccent}</span></h1>
+          <p className="hero-lead">{m.lead}</p>
+        </header>
+      )}
       {error && <ErrorState message={error} />}
       <div className="card-grid">
-        {projectScenarios.map((scenario) => (
+        {scenarios.map((scenario) => (
           <article key={scenario.id} className="panel card-link" data-testid={`scenario-${scenario.id}`}>
             <header><h3>{scenario.title[locale]}</h3><DifficultyBadge difficulty={scenario.difficulty} /></header>
             <p className="mono-dim">{scenario.company} · {m.minutes(totalMinutes(scenario))} · TypeScript</p>
@@ -47,9 +52,9 @@ export function ProjectsPage() {
       </div>
 
       <h2 className="section-title"><FolderGit2 size={17} />{m.history}</h2>
-      {rounds.loading ? <PageLoading /> : rounds.error ? <ErrorState message={rounds.error} onRetry={rounds.reload} /> : !rounds.data?.length ? <p className="hint-box">{m.noHistory}</p> : (
+      {rounds.loading ? <PageLoading /> : rounds.error ? <ErrorState message={rounds.error} onRetry={rounds.reload} /> : !history.length ? <p className="hint-box">{m.noHistory}</p> : (
         <ul className="history-list">
-          {rounds.data.map((round) => {
+          {history.map((round) => {
             const scenario = projectScenario(round.scenarioId);
             if (!scenario) return null;
             return (

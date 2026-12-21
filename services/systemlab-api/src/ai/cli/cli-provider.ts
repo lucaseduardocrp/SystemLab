@@ -1,9 +1,10 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { CliProviderId, CliStatus } from '../../../../shared/types/entities';
 import { parseJsonText, ProviderError, type JsonRequest, type LlmProvider, type TextRequest } from '../../judges/llm-types';
 import { cliEnvironment, runCli } from './cli-process';
+import { listClaudeModels, listCodexModels } from './cli-models';
 import { CLI_PROVIDER_IDS, cliSpecs, type CliSpec } from './cli-specs';
 
 const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/[\]-]{0,99}$/;
@@ -33,10 +34,11 @@ export class CliProvider implements LlmProvider {
   }
 
   async listModels(): Promise<string[]> {
-    const suggested: Record<CliProviderId, string[]> = {
-      'claude-cli': ['sonnet', 'opus', 'haiku'], 'codex-cli': [], 'gemini-cli': [],
-    };
-    return [CLI_DEFAULT_MODEL, ...suggested[this.id]];
+    // Gemini CLI has no way to list its models, so only its own default is offered.
+    const found = this.id === 'claude-cli' ? await listClaudeModels(cliCommand(cliSpecs[this.id]))
+      : this.id === 'codex-cli' ? await listCodexModels(process.env.CODEX_HOME?.trim() || join(homedir(), '.codex'), readFile)
+      : [];
+    return [...new Set([CLI_DEFAULT_MODEL, ...found])];
   }
 
   private async run(model: string, system: string, prompt: string, onDelta: (text: string) => void, signal?: AbortSignal): Promise<string> {

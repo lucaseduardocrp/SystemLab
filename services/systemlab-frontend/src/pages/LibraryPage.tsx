@@ -10,7 +10,7 @@ import type { Difficulty, SessionSummary } from '../types';
 
 const filters: ('All' | Difficulty)[] = ['All', 'Easy', 'Medium', 'Hard'];
 
-export function LibraryPage() {
+export function DesignProblems({ matches }: { matches: (problemId: string) => boolean }) {
   const { t } = useI18n();
   const problems = useAsync(() => api.listProblems(), []);
   const sessions = useAsync(() => api.listSessions(), []);
@@ -18,6 +18,7 @@ export function LibraryPage() {
   const [query, setQuery] = useState('');
   const [params, setParams] = useSearchParams();
   const packFilter = params.get('pack');
+  const clearPack = () => setParams({ tab: 'design' }, { replace: true });
 
   const progress = useMemo(() => {
     const byProblem = new Map<string, { best: number | null; count: number }>();
@@ -30,22 +31,14 @@ export function LibraryPage() {
 
   const visible = (problems.data?.items ?? []).filter((problem) => {
     const text = query.trim().toLowerCase();
-    return (difficulty === 'All' || problem.difficulty === difficulty)
+    return matches(problem.id)
+      && (difficulty === 'All' || problem.difficulty === difficulty)
       && (!packFilter || problem.source?.packId === packFilter)
       && (!text || `${problem.title} ${problem.summary} ${problem.tags.join(' ')}`.toLowerCase().includes(text));
   });
 
   return (
-    <div className="container page">
-      <section className="hero">
-        <p className="eyebrow">{t.library.eyebrow}</p>
-        <h1>{t.library.title} <span className="gradient-text">{t.library.titleAccent}</span></h1>
-        <p className="hero-lead">{t.library.lead}</p>
-        <ul className="feature-chips">
-          {t.library.features.map((feature) => <li key={feature}>✓ {feature}</li>)}
-        </ul>
-      </section>
-
+    <>
       <div className="toolbar">
         <div className="toolbar-group" role="group" aria-label={t.library.filterByDifficulty}>
           {filters.map((item) => (
@@ -55,7 +48,7 @@ export function LibraryPage() {
           ))}
         </div>
         <div className="toolbar-group toolbar-end">
-          {packFilter && <Button variant="toggle" size="sm" active onClick={() => setParams({})} title={t.library.showAllChallenges}><Package size={14} />{packFilter}<X size={13} /></Button>}
+          {packFilter && <Button variant="toggle" size="sm" active onClick={clearPack} title={t.library.showAllChallenges}><Package size={14} />{packFilter}<X size={13} /></Button>}
           <Link to="/hub" className={buttonClass({ size: 'sm' })}><Package size={14} />{t.library.moreOnHub}</Link>
           <label className="search-field">
             <Search size={15} />
@@ -65,7 +58,7 @@ export function LibraryPage() {
       </div>
 
       {problems.loading ? <PageLoading /> : problems.error ? <ErrorState message={problems.error} onRetry={problems.reload} /> : visible.length === 0 ? (
-        <EmptyState icon={<SearchX size={22} />} title={t.library.emptyTitle} body={t.library.emptyBody} action={<Button onClick={() => { setQuery(''); setDifficulty('All'); setParams({}); }}>{t.library.clearFilters}</Button>} />
+        <EmptyState icon={<SearchX size={22} />} title={t.library.emptyTitle} body={t.library.emptyBody} action={<Button onClick={() => { setQuery(''); setDifficulty('All'); clearPack(); }}>{t.library.clearFilters}</Button>} />
       ) : (
         <div className="problem-grid">
           {visible.map((problem) => {
@@ -90,6 +83,6 @@ export function LibraryPage() {
           })}
         </div>
       )}
-    </div>
+    </>
   );
 }

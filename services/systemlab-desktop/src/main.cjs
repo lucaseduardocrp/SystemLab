@@ -4,6 +4,7 @@ const { existsSync, readFileSync, writeFileSync } = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 const { createVoice } = require('./voice.cjs');
+const { createLabHost } = require('./lab-qemu/host.cjs');
 
 // A stable port keeps the web origin, and so the preferences in localStorage, the same between launches.
 const PREFERRED_PORT = 47615;
@@ -17,6 +18,7 @@ if (devUrl) app.setPath('userData', path.join(app.getPath('appData'), 'SystemLab
 let server = null;
 let window = null;
 let voice = null;
+let labs = null;
 
 function freePort(port) {
   return new Promise((resolve, reject) => {
@@ -82,6 +84,24 @@ async function offerVoice() {
   if (response === 0) await voice.install();
 }
 
+/** The QEMU driver of the Cyber Lab. It runs the same runtime as the page, compiled for this process. */
+function prepareLabs(origin) {
+  let runtimeFile = path.join(bundle, 'lab-qemu.cjs');
+  let overlayDir = path.join(bundle, 'lab-guest');
+  if (devUrl) {
+    runtimeFile = path.join(app.getPath('userData'), 'lab-qemu.cjs');
+    overlayDir = path.join(__dirname, '../scripts/lab-guest');
+  }
+  labs = createLabHost({
+    app, dialog, ipcMain, safeStorage, origin, overlayDir, getWindow: () => window,
+    loadRuntime: () => {
+      // In development the runtime is compiled from the sources on first use.
+      if (devUrl) require('../scripts/lab-runtime.cjs').buildLabRuntime(runtimeFile);
+      return require(runtimeFile);
+    },
+  });
+}
+
 function registerVoiceIpc(origin) {
   for (const action of ['status', 'install', 'start']) {
     ipcMain.handle(`voice:${action}`, (event) => {
@@ -120,6 +140,7 @@ async function start() {
   });
 
   registerVoiceIpc(origin);
+  prepareLabs(origin);
   // The page owns the theme (its tokens); the window only mirrors the choice so native UI and the window background match.
   ipcMain.on('theme:set', (_event, { preference, background }) => {
     if (['system', 'light', 'dark'].includes(preference)) nativeTheme.themeSource = preference;
@@ -132,6 +153,8 @@ async function start() {
     webPreferences: { preload: path.join(__dirname, 'preload.cjs') },
   });
   window.once('ready-to-show', () => window.show());
+  // A reload forgets the running lab: its machines must not stay behind.
+  window.webContents.on('did-start-navigation', (details) => { if (details.isMainFrame && !details.isSameDocument) void labs.destroyAll(); });
 
   // Links to other sites open in the system browser; the app window never leaves the local server.
   const openOutside = (url) => { if (/^https?:/i.test(url)) void shell.openExternal(url); };
@@ -171,6 +194,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', (event) => {
+    labs?.stop();
     if (!server) return;
     event.preventDefault();
     const closing = server;
