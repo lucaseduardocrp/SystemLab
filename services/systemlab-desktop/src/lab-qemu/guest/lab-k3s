@@ -1,13 +1,19 @@
 #!/bin/sh
 # Lab setup: a single-node k3s cluster, fully offline. Returns once the node, the images and CoreDNS are ready.
+# Usage: lab-k3s [ingress]   ("ingress" keeps the bundled Traefik and its load balancer and waits for them)
 set -e
 wait_for() { i=0; until eval "$1" >/dev/null 2>&1; do i=$((i+1)); [ $i -lt 150 ] || { echo "timed out: $1"; tail -c 2000 /var/log/k3s.log; exit 1; }; sleep 2; done; }
 mount -t cgroup2 none /sys/fs/cgroup
 ip route add default dev eth0 2>/dev/null || true
-setsid k3s server --disable traefik --disable servicelb --disable metrics-server --disable local-storage --flannel-iface eth0 </dev/null >/var/log/k3s.log 2>&1 &
+disable='--disable traefik --disable servicelb'
+[ "$1" = ingress ] && disable=''
+setsid k3s server $disable --disable metrics-server --disable local-storage --flannel-iface eth0 </dev/null >/var/log/k3s.log 2>&1 &
 wait_for "k3s kubectl get nodes | grep -q ' Ready'"
 size=$(sed -n 's/.*lab.images=\([0-9]*\).*/\1/p' /proc/cmdline)
 head -c "$size" /dev/vda | zstd -dc | k3s ctr -n k8s.io images import - >/tmp/import.log 2>&1
 image=$(k3s ctr -n k8s.io images ls -q | grep 'mirrored-library-busybox:' | head -1)
 k3s ctr -n k8s.io images tag "$image" docker.io/library/busybox:lab >/dev/null
 wait_for "k3s kubectl -n kube-system get deploy coredns -o jsonpath='{.status.availableReplicas}' | grep -q 1"
+if [ "$1" = ingress ]; then
+  i=0; until k3s kubectl -n kube-system get deploy traefik -o jsonpath='{.status.availableReplicas}' 2>/dev/null | grep -q 1; do i=$((i+1)); [ $i -lt 240 ] || { echo 'timed out: traefik'; tail -c 2000 /var/log/k3s.log; exit 1; }; sleep 2; done
+fi

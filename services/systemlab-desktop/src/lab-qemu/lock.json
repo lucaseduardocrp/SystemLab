@@ -573,5 +573,35 @@
     "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86_64/e2fsprogs-libs-1.47.4-r0.apk",
     "sha256": "fcb06a8568fda76828ce397e9b521cb30161adb9d9aebb93fd32784caaf810d5",
     "size": 209318
+  },
+  "apk:dnsmasq": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86_64/dnsmasq-2.93-r0.apk",
+    "sha256": "16a323848d7499cffd2b4d6c88358e6a707723af7859d7eb98718fc0c18a615e",
+    "size": 228377
+  },
+  "apk:dnsmasq-common": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86_64/dnsmasq-common-2.93-r0.apk",
+    "sha256": "82b24649aee6581776f38354342354909a3e5a823cfaa16022f82870ec75b654",
+    "size": 12236
+  },
+  "apk:wireguard-tools": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86_64/wireguard-tools-1.0.20260223-r1.apk",
+    "sha256": "f84e273e9634eaa22ece7ab3510aa5d719b3f5cddef3900aa488c06da0407325",
+    "size": 1488
+  },
+  "apk:wireguard-tools-wg": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86_64/wireguard-tools-wg-1.0.20260223-r1.apk",
+    "sha256": "1edc0fae8d3f6a2b27a49894f31a2439807f83a27d8143f380510baee268d93a",
+    "size": 26668
+  },
+  "apk:wireguard-tools-wg-quick": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86_64/wireguard-tools-wg-quick-1.0.20260223-r1.apk",
+    "sha256": "ba4ffbd77017484f8ef06145a1c3cb75e53f9e2a0c25f0a966ef1dea7fa657dd",
+    "size": 6207
+  },
+  "apk:openresolv": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86_64/openresolv-3.17.4-r0.apk",
+    "sha256": "690057e19efb0ab17a3813a78ef0901b55c21a751b8aad06b88409c4aacd9b96",
+    "size": 19318
   }
 }

@@ -24,11 +24,11 @@ export function parseFrame(bytes: Uint8Array): FrameMatch | null {
   if (type !== 0x0800 || bytes.length < start + 20) return null;
   const payload = start + (bytes[start] & 0x0f) * 4;
   const number = bytes[start + 9];
-  const protocol = number === 1 ? 'icmp' : number === 6 ? 'tcp' : number === 17 ? 'udp' : null;
+  const protocol = number === 1 ? 'icmp' : number === 6 ? 'tcp' : number === 17 ? 'udp' : number === 47 ? 'gre' : null;
   if (!protocol) return null;
   // Only the first fragment carries the transport header.
   const first = (word(bytes, start + 6) & 0x1fff) === 0;
-  const dstPort = protocol !== 'icmp' && first && bytes.length >= payload + 4 ? word(bytes, payload + 2) : undefined;
+  const dstPort = (protocol === 'tcp' || protocol === 'udp') && first && bytes.length >= payload + 4 ? word(bytes, payload + 2) : undefined;
   return { protocol, srcIp: ip(bytes, start + 12), dstIp: ip(bytes, start + 16), dstPort };
 }
 

@@ -55,7 +55,7 @@ The guest image (kernel, initramfs and BIOS) is not in the repository. `npm run 
 
 ### Advanced labs (QEMU)
 
-The Docker and Kubernetes labs need 64-bit machines. The first time one is started, the desktop app asks before downloading QEMU and the guest packages (about 600 MB, about 1.6 GB on disk) into `%LOCALAPPDATA%\SystemLab-labs` or a folder you choose. Every file is pinned by SHA-256 in `services/systemlab-desktop/src/lab-qemu/lock.json`; nothing is installed in Windows.
+The Docker, Kubernetes, Active Directory, DHCP/DNS (dnsmasq) and WireGuard VPN labs need 64-bit machines. The first time one is started, the desktop app asks before downloading QEMU and the guest packages (about 600 MB, about 1.6 GB on disk) into `%LOCALAPPDATA%\SystemLab-labs` or a folder you choose. Every file is pinned by SHA-256 in `services/systemlab-desktop/src/lab-qemu/lock.json`; nothing is installed in Windows.
 
 - Windows only, and needs the **Windows Hypervisor Platform** feature. Software emulation (TCG) did not finish booting in testing.
 - No snapshots or "reset" for these labs: QEMU cannot save machine state under Windows acceleration.

@@ -7,8 +7,14 @@ import { kubernetesBasics } from './labs/kubernetes-basics';
 import { firstNetwork } from './labs/first-network';
 import { linuxServices } from './labs/linux-services';
 import { linuxUsers } from './labs/linux-users';
+import { networkDnsDhcp } from './labs/network-dns-dhcp';
+import { networkDmz } from './labs/network-dmz';
+import { networkNat } from './labs/network-nat';
 import { networkRouting } from './labs/network-routing';
 import { networkSegmentation } from './labs/network-segmentation';
+import { kubernetesNetwork } from './labs/kubernetes-network';
+import { networkSiteToSiteVpn } from './labs/network-site-to-site-vpn';
+import { networkVlsm } from './labs/network-vlsm';
 import { offensiveRecon } from './labs/offensive-recon';
 import { redVsBlue } from './labs/red-vs-blue';
 import type { LabDefinition } from './types';
@@ -19,10 +25,10 @@ export * from './runtime';
 export * from './types';
 
 export const labs: LabDefinition[] = [
-  firstNetwork, linuxUsers, linuxServices, networkRouting, networkSegmentation,
+  firstNetwork, linuxUsers, linuxServices, networkVlsm, networkRouting, networkNat, networkSegmentation, networkDmz,
   devsecopsSecrets, offensiveRecon, defensiveIncident, redVsBlue, cloudEmulated,
   // Need the on-demand QEMU driver.
-  dockerImages, kubernetesBasics, activeDirectory,
+  dockerImages, kubernetesBasics, activeDirectory, networkDnsDhcp, networkSiteToSiteVpn, kubernetesNetwork,
 ];
 
 export const getLab = (slug: string): LabDefinition | undefined => labs.find((lab) => lab.slug === slug);

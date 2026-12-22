@@ -34,7 +34,7 @@ export type LabCheck = CheckBase & (
   /** Frames on a virtual network, observed outside the guests while `stimulus` runs. */
   | { kind: 'traffic'; network: string; match: FrameMatch; stimulus?: { node: string; run: string }; expect: 'seen' | 'absent' }
 );
-export interface FrameMatch { protocol: 'arp' | 'icmp' | 'tcp' | 'udp'; srcIp?: string; dstIp?: string; dstPort?: number }
+export interface FrameMatch { protocol: 'arp' | 'icmp' | 'tcp' | 'udp' | 'gre'; srcIp?: string; dstIp?: string; dstPort?: number }
 
 export interface LabMission {
   id: string;

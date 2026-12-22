@@ -8,9 +8,9 @@ const { createTree, parseIndex, resolvePackages, S_IFDIR, S_IFREG, S_IFCHR } = r
 const RELEASE = 'v3.25';
 const MIRROR = `https://dl-cdn.alpinelinux.org/alpine/${RELEASE}`;
 const K3S = 'https://github.com/k3s-io/k3s/releases/download/v1.37.4%2Bk3s1';
-const PACKAGES = ['busybox-extras', 'nftables', 'iptables', 'tcpdump', 'iproute2', 'docker', 'zstd', 'ca-certificates', 'samba-dc', 'samba-client', 'samba-winbind', 'krb5'];
+const PACKAGES = ['busybox-extras', 'nftables', 'iptables', 'tcpdump', 'iproute2', 'docker', 'zstd', 'ca-certificates', 'samba-dc', 'samba-client', 'samba-winbind', 'krb5', 'dnsmasq', 'wireguard-tools'];
 const KERNEL = 'linux-virt';
-const MODULES = [/\/kernel\/net\//, /\/drivers\/net\/(.*\/)?(virtio_net|veth|vxlan|dummy|tun|net_failover)\./, /\/drivers\/(virtio|block\/virtio_blk)/, /\/fs\/overlayfs\//, /\/drivers\/char\/virtio/];
+const MODULES = [/\/kernel\/net\//, /\/drivers\/net\/(.*\/)?(virtio_net|veth|vxlan|dummy|tun|net_failover)\./, /\/drivers\/net\/wireguard\//, /\/drivers\/(virtio|block\/virtio_blk)/, /\/fs\/overlayfs\//, /\/drivers\/char\/virtio/];
 const FIXED = {
   minirootfs: `${MIRROR}/releases/x86_64/alpine-minirootfs-3.25.1-x86_64.tar.gz`,
   k3s: `${K3S}/k3s`,

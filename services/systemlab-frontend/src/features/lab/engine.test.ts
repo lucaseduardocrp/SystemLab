@@ -70,6 +70,14 @@ describe('assessment engine', () => {
     expect(frameMatches(match, Uint8Array.of(1, 2, 3))).toBe(false);
   });
 
+  it('recognises GRE tunnels without reading a port out of their header', () => {
+    const tunnel = packet(47, [198, 51, 100, 1], [198, 51, 100, 2], 0x0800);
+    expect(frameMatches({ protocol: 'gre', srcIp: '198.51.100.1', dstIp: '198.51.100.2' }, tunnel)).toBe(true);
+    // The GRE protocol type sits where a port would be: it must not be mistaken for one.
+    expect(frameMatches({ protocol: 'gre', dstPort: 0x0800 }, tunnel)).toBe(false);
+    expect(frameMatches({ protocol: 'udp' }, tunnel)).toBe(false);
+  });
+
   it('turns runtime failures into failed results', async () => {
     const check: LabCheck = { ...base, id: 'e', kind: 'exec', node: 'web', run: 'sleep 60' };
     const late = await run(check, () => { throw new Error('Command timed out on web.'); });
