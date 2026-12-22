@@ -1,0 +1,39 @@
+#!/bin/sh
+# Lab setup for multi-node and multi-cluster k3s labs, fully offline.
+# Usage: lab-k3s-node server <name>   a control plane named <name>; returns once the node, the images and CoreDNS are ready
+#        lab-k3s-node prepare <name>  a machine ready to join as a worker: the student runs "k3s agent" themselves
+# The join token of every server is "lab-token". A worker only loads the pause and busybox images
+# (worker-images.tar): the whole offline set would not fit in the memory of a small machine.
+set -e
+role=$1; name=$2
+wait_for() { i=0; until eval "$1" >/dev/null 2>&1; do i=$((i+1)); [ $i -lt 150 ] || { echo "timed out: $1"; tail -c 2000 /var/log/k3s.log; exit 1; }; sleep 2; done; }
+tag_busybox() {
+  image=$(k3s ctr -n k8s.io images ls -q | grep 'mirrored-library-busybox:' | head -1)
+  k3s ctr -n k8s.io images tag "$image" docker.io/library/busybox:lab >/dev/null
+}
+hostname "$name"
+mount -t cgroup2 none /sys/fs/cgroup
+ip route add default dev eth0 2>/dev/null || true
+case "$role" in
+  server)
+    setsid k3s server --node-name "$name" --token lab-token --disable traefik --disable servicelb --disable metrics-server --disable local-storage --flannel-iface eth0 </dev/null >/var/log/k3s.log 2>&1 &
+    wait_for "k3s kubectl get nodes | grep -q ' Ready'"
+    size=$(sed -n 's/.*lab.images=\([0-9]*\).*/\1/p' /proc/cmdline)
+    head -c "$size" /dev/vda | zstd -dc | k3s ctr -n k8s.io images import - >/tmp/import.log 2>&1
+    tag_busybox
+    wait_for "k3s kubectl -n kube-system get deploy coredns -o jsonpath='{.status.availableReplicas}' | grep -q 1"
+    ;;
+  prepare)
+    # The student starts k3s; a watcher waits for its containerd and loads the two images.
+    cat > /usr/bin/lab-k3s-images <<'WATCH'
+#!/bin/sh
+until k3s ctr version >/dev/null 2>&1; do sleep 2; done
+k3s ctr -n k8s.io images import /usr/share/lab/worker-images.tar >/tmp/import.log 2>&1
+image=$(k3s ctr -n k8s.io images ls -q | grep 'mirrored-library-busybox:' | head -1)
+k3s ctr -n k8s.io images tag "$image" docker.io/library/busybox:lab >/dev/null
+WATCH
+    chmod 755 /usr/bin/lab-k3s-images
+    setsid lab-k3s-images </dev/null >/var/log/k3s-images.log 2>&1 &
+    ;;
+  *) echo "usage: lab-k3s-node server|prepare <name>"; exit 2 ;;
+esac

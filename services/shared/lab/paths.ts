@@ -12,7 +12,7 @@ export const labPaths: LabPath[] = [
     id: 'devsecops-engineer',
     title: t('Engenheiro DevSecOps', 'DevSecOps Engineer'),
     summary: t('Redes, segmentação e segredos fora do código.', 'Networks, segmentation and secrets out of the code.'),
-    labs: ['build-your-first-network', 'linux-services-logs', 'network-segmentation', 'network-dmz', 'devsecops-secrets', 'emulated-cloud-security', 'docker-build-and-harden', 'kubernetes-first-cluster', 'kubernetes-network-policy-ingress'],
+    labs: ['build-your-first-network', 'linux-services-logs', 'network-segmentation', 'network-dmz', 'devsecops-secrets', 'emulated-cloud-security', 'docker-build-and-harden', 'kubernetes-first-cluster', 'kubernetes-network-policy-ingress', 'kubernetes-multi-node', 'kubernetes-multi-cluster'],
   },
   {
     id: 'network-engineer',

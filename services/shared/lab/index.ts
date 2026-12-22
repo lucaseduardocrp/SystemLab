@@ -12,6 +12,8 @@ import { networkDmz } from './labs/network-dmz';
 import { networkNat } from './labs/network-nat';
 import { networkRouting } from './labs/network-routing';
 import { networkSegmentation } from './labs/network-segmentation';
+import { kubernetesMultiCluster } from './labs/kubernetes-multi-cluster';
+import { kubernetesMultiNode } from './labs/kubernetes-multi-node';
 import { kubernetesNetwork } from './labs/kubernetes-network';
 import { networkSiteToSiteVpn } from './labs/network-site-to-site-vpn';
 import { networkVlsm } from './labs/network-vlsm';
@@ -28,7 +30,7 @@ export const labs: LabDefinition[] = [
   firstNetwork, linuxUsers, linuxServices, networkVlsm, networkRouting, networkNat, networkSegmentation, networkDmz,
   devsecopsSecrets, offensiveRecon, defensiveIncident, redVsBlue, cloudEmulated,
   // Need the on-demand QEMU driver.
-  dockerImages, kubernetesBasics, activeDirectory, networkDnsDhcp, networkSiteToSiteVpn, kubernetesNetwork,
+  dockerImages, kubernetesBasics, activeDirectory, networkDnsDhcp, networkSiteToSiteVpn, kubernetesNetwork, kubernetesMultiNode, kubernetesMultiCluster,
 ];
 
 export const getLab = (slug: string): LabDefinition | undefined => labs.find((lab) => lab.slug === slug);

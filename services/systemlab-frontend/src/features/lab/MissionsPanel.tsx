@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Lightbulb, ShieldCheck, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Eye, Lightbulb, ShieldCheck, X } from 'lucide-react';
 import { Button, Spinner } from '../../components/ui';
 import { useI18n } from '../../i18n';
 import { Markdown } from '../../lib/markdown';
@@ -13,6 +13,7 @@ export function MissionsPanel({ session }: { session: LabSession }) {
   const { lab, completed, results } = session;
   const [open, setOpen] = useState<string | null>(lab.missions[0]?.id ?? null);
   const [hints, setHints] = useState<Record<string, number>>({});
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [checking, setChecking] = useState<string | null>(null);
 
   if (!lab.missions.length) return <div className="side-scroll"><p className="muted small">{m.missionsFree}</p></div>;
@@ -37,6 +38,14 @@ export function MissionsPanel({ session }: { session: LabSession }) {
                 {shown < mission.hints.length && (
                   <button type="button" className="link-button" onClick={() => setHints({ ...hints, [mission.id]: shown + 1 })}><Lightbulb size={13} />{m.hint(shown + 1, mission.hints.length)}</button>
                 )}
+                {mission.solution.length > 0 && (revealed[mission.id] ? (
+                  <div className="lab-hint lab-solution">
+                    <strong>{m.solution}</strong>
+                    {mission.solution.map((step, position) => <pre key={position}><code>{step.node}:~# {step.run}</code></pre>)}
+                  </div>
+                ) : shown >= mission.hints.length && (
+                  <button type="button" className="link-button" onClick={() => setRevealed({ ...revealed, [mission.id]: true })}><Eye size={13} />{m.showSolution}</button>
+                ))}
                 <ul className="lab-checks">
                   {mission.checks.map((check) => {
                     const result = results[check.id];

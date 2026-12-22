@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type React from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, CircleCheck, CircleX, Flag, FlaskConical, LoaderCircle, RotateCcw, SkipForward, Undo2 } from 'lucide-react';
 import { filesAddedAt, nextPhase, projectPhases, projectScenario, type ProjectScenario } from '@shared/projects';
@@ -18,6 +19,10 @@ import { FileTree } from './FileTree';
 import { messages } from './messages';
 import { createRound, gradeRound, projectRecords, runVisibleTests, type ProjectRound } from './records';
 import { ReportView } from './ReportView';
+
+const OUTPUT_KEY = 'systemlab:panel:project-output';
+const OUTPUT_MIN = 80;
+const OUTPUT_DEFAULT = 260;
 
 const emptyRound = (id: string): ProjectRound => ({
   id, updatedAt: '', scenarioId: '', startedAt: '', phase: 'orientation', phaseStartedAt: '', files: {}, testRuns: 0, appliedSuggestions: 0, interviewer: [], assistant: [],
@@ -56,6 +61,31 @@ function Room({ scenario, round, update, flush }: RoomProps) {
   const [chatTab, setChatTab] = useState<'interviewer' | 'assistant'>('interviewer');
   const [undo, setUndo] = useState<{ path: string; content: string } | null>(null);
   const files = usePanelWidth('project-files', 210, 150, 360, '--left-width');
+  const [outputHeight, setOutputHeight] = useState(() => Number(localStorage.getItem(OUTPUT_KEY)) || OUTPUT_DEFAULT);
+  const resizeOutput = (value: number) => {
+    const next = Math.round(Math.min(window.innerHeight - 260, Math.max(OUTPUT_MIN, value)));
+    setOutputHeight(next);
+    localStorage.setItem(OUTPUT_KEY, String(next));
+  };
+  const startOutputDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const handle = event.currentTarget;
+    const origin = event.clientY;
+    const base = outputHeight;
+    handle.setPointerCapture(event.pointerId);
+    document.body.classList.add('is-resizing', 'row');
+    const move = (moved: globalThis.PointerEvent) => resizeOutput(base + origin - moved.clientY);
+    const finish = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', finish);
+      handle.removeEventListener('pointercancel', finish);
+      document.body.classList.remove('is-resizing', 'row');
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', finish);
+    handle.addEventListener('pointercancel', finish);
+  };
   const chat = usePanelWidth('project-chat', 360, 280, 640, '--right-width');
   const finished = Boolean(round.report);
   const elapsed = useElapsed(Date.parse(round.phaseStartedAt), round.finishedAt ? Date.parse(round.finishedAt) : undefined);
@@ -173,7 +203,11 @@ function Room({ scenario, round, update, flush }: RoomProps) {
             </div>
             <CodeEditor key={path} label={m.editor} language="typescript" value={round.files[path] ?? ''} readOnly={path.includes('.test.')} onRun={() => void run()}
               onChange={(value) => update((current) => ({ files: { ...current.files, [path]: value } }))} />
-            <section className="test-output" aria-live="polite">
+            <div className="output-resizer" role="separator" aria-orientation="horizontal" aria-label={m.resizeOutput} title={m.resizeOutput} tabIndex={0}
+              aria-valuenow={outputHeight} aria-valuemin={OUTPUT_MIN}
+              onPointerDown={startOutputDrag} onDoubleClick={() => resizeOutput(OUTPUT_DEFAULT)}
+              onKeyDown={(event) => { if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); resizeOutput(outputHeight + (event.key === 'ArrowUp' ? 24 : -24)); } }} />
+            <section className="test-output" aria-live="polite" style={{ flexBasis: outputHeight }}>
               <header><span className="panel-label">{m.output}</span>{tests && <strong data-testid="test-summary" className={passed === tests.results.length ? 'ok' : 'error'}>{m.summary(passed, tests.results.length - passed)}</strong>}</header>
               {running ? <p className="muted small">{m.running}</p> : !tests ? <p className="muted small">{m.notRun}</p> : (
                 <ul className="result-list">

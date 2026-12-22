@@ -2,8 +2,8 @@
 // itself to a tmpfs (containers cannot pivot_root on the initial ramfs). Same agent and init as driver A.
 const { readdirSync, readFileSync, statSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
-const { gzipSync, gunzipSync } = require('node:zlib');
-const { createTree, parseIndex, resolvePackages, S_IFDIR, S_IFREG, S_IFCHR } = require('./archive.cjs');
+const { gzipSync, gunzipSync, zstdDecompressSync } = require('node:zlib');
+const { createTree, parseIndex, resolvePackages, untar, S_IFDIR, S_IFREG, S_IFCHR } = require('./archive.cjs');
 
 const RELEASE = 'v3.25';
 const MIRROR = `https://dl-cdn.alpinelinux.org/alpine/${RELEASE}`;
@@ -66,6 +66,49 @@ function pruneModules(files) {
   for (const name of [...files.keys()]) if (name.startsWith(`${base}/modules.`) && name.endsWith('.bin')) files.delete(name);
 }
 
+/** A tar file of the given {name, data} entries (names up to 100 characters). */
+function tarOf(entries) {
+  const octal = (value, length) => value.toString(8).padStart(length - 1, '0') + '\0';
+  const blocks = [];
+  for (const { name, data } of entries) {
+    const header = Buffer.alloc(512);
+    header.write(name, 0, 'utf8');
+    header.write(`${octal(0o644, 8)}${octal(0, 8)}${octal(0, 8)}${octal(data.length, 12)}${octal(0, 12)}        0`, 100, 'latin1');
+    header.write('ustar\0' + '00', 257, 'latin1');
+    header.write(octal([...header].reduce((sum, byte) => sum + byte, 0), 7) + ' ', 148, 'latin1');
+    blocks.push(header, data, Buffer.alloc((512 - (data.length % 512)) % 512));
+  }
+  return Buffer.concat([...blocks, Buffer.alloc(1024)]);
+}
+
+/**
+ * The few images a worker node needs (pause and busybox) cut out of the k3s airgap archive: importing all of it
+ * would fill the memory of a small machine, whose file system lives in RAM.
+ */
+function workerImages(airgap) {
+  const entries = new Map();
+  for (const entry of untar(zstdDecompressSync(airgap))) entries.set(entry.name, entry);
+  const wanted = JSON.parse(entries.get('index.json').data).manifests.filter((item) => /mirrored-(pause|library-busybox):/.test(item.annotations?.['io.containerd.image.name'] ?? ''));
+  const blobs = new Set();
+  const visit = (digest) => {
+    const name = `blobs/${digest.replace(':', '/')}`;
+    const entry = entries.get(name);
+    if (!entry || blobs.has(name)) return;
+    blobs.add(name);
+    let document;
+    try { document = JSON.parse(entry.data); } catch { return; }
+    for (const child of [document.config, ...(document.layers ?? []), ...(document.manifests ?? [])]) if (child?.digest) visit(child.digest);
+  };
+  wanted.forEach((item) => visit(item.digest));
+  const docker = JSON.parse(entries.get('manifest.json').data).filter((item) => item.RepoTags?.some((tag) => /mirrored-(pause|library-busybox):/.test(tag)));
+  return tarOf([
+    { name: 'oci-layout', data: Buffer.from('{"imageLayoutVersion":"1.0.0"}') },
+    { name: 'index.json', data: Buffer.from(JSON.stringify({ schemaVersion: 2, manifests: wanted })) },
+    { name: 'manifest.json', data: Buffer.from(JSON.stringify(docker)) },
+    ...[...blobs].map((name) => ({ name, data: entries.get(name).data })),
+  ]);
+}
+
 /** Writes vmlinuz, initramfs.gz and images.tar.zst into `out` from the downloaded, verified files. */
 function buildImage({ file, keys, overlayDir, out }) {
   const tree = createTree();
@@ -101,10 +144,11 @@ function buildImage({ file, keys, overlayDir, out }) {
   for (const dir of ['proc', 'sys', 'dev', 'run', 'tmp', 'root', 'var/empty', 'var/log']) add(dir, { mode: S_IFDIR | (dir === 'tmp' ? 0o1777 : 0o755) });
   add('dev/console', { mode: S_IFCHR | 0o600, major: 5, minor: 1 });
   add('dev/null', { mode: S_IFCHR | 0o666, major: 1, minor: 3 });
+  const images = read('images');
+  add('usr/share/lab/worker-images.tar', { mode: S_IFREG | 0o644, data: workerImages(images) });
   writeFileSync(path.join(out, 'initramfs.gz'), gzipSync(tree.cpio(), { level: 1 }));
 
   // The airgap images are handed to the guest as a raw read-only disk, whose size is a multiple of a sector.
-  const images = read('images');
   writeFileSync(path.join(out, 'images.tar.zst'), Buffer.concat([images, Buffer.alloc((512 - (images.length % 512)) % 512)]));
   return { imagesBytes: images.length };
 }
