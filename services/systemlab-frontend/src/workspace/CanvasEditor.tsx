@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import {
   Background, BackgroundVariant, ConnectionMode, Controls, MiniMap, ReactFlow, useReactFlow,
   type EdgeChange, type NodeChange, type OnConnect, type OnSelectionChangeParams,
@@ -19,6 +19,7 @@ import { BOUNDARY_SIZE, type AddKind, type ComponentNodeData, type FlowEdge, typ
 import { PanelResizer, usePanelWidth } from './PanelResizer';
 import { EdgeMarkers, edgeTypes } from './edges';
 import { kindIcons } from './kindIcons';
+import { TechIcon, hasTechIcon } from '../components/TechIcon';
 import { ChaosOverlayContext, nodeTypes } from './nodes';
 
 const DRAG_TYPE = 'application/x-systemlab-component';
@@ -123,6 +124,18 @@ export function CanvasEditor(props: CanvasEditorProps) {
     });
   };
 
+  const [size, setSize] = useState<'lg' | 'md' | 'sm' | 'xs'>('lg');
+  useEffect(() => {
+    const element = wrapper.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      setSize(width < 300 ? 'xs' : width < 480 ? 'sm' : width < 720 ? 'md' : 'lg');
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   const openPaneMenu = (event: ReactMouseEvent | MouseEvent) => {
     event.preventDefault();
     const point = { x: event.clientX, y: event.clientY };
@@ -133,7 +146,7 @@ export function CanvasEditor(props: CanvasEditorProps) {
     <div className="canvas-shell" style={palette.style}>
       <Palette onAdd={addAtCenter} />
       <PanelResizer panel={palette} edge="right" label={t.canvas.resizePalette} />
-      <div className="canvas" ref={wrapper} onDrop={onDrop} onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }}>
+      <div className="canvas" data-size={size} ref={wrapper} onDrop={onDrop} onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }}>
         <EdgeMarkers />
         <ChaosOverlayContext.Provider value={overlay}>
           <ReactFlow<FlowNode, FlowEdge>
@@ -229,7 +242,7 @@ function Palette({ onAdd }: { onAdd: (kind: AddKind, variant?: string) => void }
             const Icon = kindIcons[item.kind];
             return (
               <button key={item.id} className={`palette-item palette-tech category-${spec.category.toLowerCase()}`} onClick={() => onAdd(item.kind, item.id)} {...dragProps(`${item.kind}|${item.id}`, item.description[locale])}>
-                <Icon size={13} /><span>{item.label}<small>{spec.label}</small></span>
+                {hasTechIcon(item.id) ? <TechIcon id={item.id} size={13} /> : <Icon size={13} />}<span>{item.label}<small>{spec.label}</small></span>
               </button>
             );
           })}
@@ -260,7 +273,7 @@ function Palette({ onAdd }: { onAdd: (kind: AddKind, variant?: string) => void }
                       <div className="palette-techs">
                         {techs.map((item) => (
                           <button key={item.id} className="palette-item palette-tech" onClick={() => onAdd(spec.kind, item.id)} {...dragProps(`${spec.kind}|${item.id}`, item.description[locale])}>
-                            <span>{item.label}</span>
+                            <TechIcon id={item.id} size={13} /><span>{item.label}</span>
                           </button>
                         ))}
                       </div>

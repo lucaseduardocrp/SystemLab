@@ -9,6 +9,7 @@ import type { Messages } from '../i18n';
 import type { NoteColor } from '../types';
 import type { AddKind, BoundaryNodeData, ComponentNodeData, FlowEdge, FlowNode, NoteNodeData } from './designModel';
 import { kindIcons } from './kindIcons';
+import { TechIcon } from '../components/TechIcon';
 
 const REPLICA_CHOICES = [1, 2, 3, 4, 5, 6, 8, 10, 12, 20];
 
@@ -147,7 +148,7 @@ export function paneMenu({ t, locale }: Text, actions: PaneMenuActions): MenuEnt
             items: [
               { type: 'action', label: t.canvasMenu.generic, onSelect: () => actions.add(spec.kind) },
               { type: 'separator' },
-              ...techs.map((item): MenuEntry => ({ type: 'action', label: item.label, onSelect: () => actions.add(spec.kind, item.id) })),
+              ...techs.map((item): MenuEntry => ({ type: 'action', label: item.label, icon: <TechIcon id={item.id} />, onSelect: () => actions.add(spec.kind, item.id) })),
             ],
           };
         }),

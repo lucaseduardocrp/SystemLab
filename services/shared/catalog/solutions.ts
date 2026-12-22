@@ -29,11 +29,12 @@ export interface Source {
 }
 
 const COLUMN = 290;
-const ROW = 180;
+const ROW = 250;
 const NODE_WIDTH = 230;
-const NODE_HEIGHT = 120;
+const NODE_HEIGHT = 150;
 const PADDING = 24;
 const HEADER = 30;
+const NEST = 22;
 
 const sources: Record<string, Source> = {
   'url-shortener': {
@@ -282,14 +283,21 @@ function build(problemId: string, source: Source): ReferenceSolution {
     return { id: `${from}-${to}`, source: from, target: to, ...(label ? { label } : {}), ...(arrow === '~' ? { async: true } : {}) };
   });
   sizeReplicas(problemId, nodes, edges);
+  // A boundary that holds other boundaries grows around them, one nesting level at a time, so frames and titles never share an edge.
+  const memberSets = source.boundaries.map(([, , members]) => new Set(members.split(' ')));
+  const level = (index: number): number => {
+    const inner = memberSets.flatMap((set, other) => other !== index && set.size < memberSets[index].size && [...set].every((id) => memberSets[index].has(id)) ? [level(other)] : []);
+    return inner.length ? 1 + Math.max(...inner) : 0;
+  };
   const boundaries: CanvasNode[] = source.boundaries.map(([type, label, members], index) => {
     const inside = source.nodes.filter((row) => members.split(' ').includes(row[0])).map(position);
-    const left = Math.min(...inside.map((point) => point.x)) - PADDING;
-    const top = Math.min(...inside.map((point) => point.y)) - PADDING - HEADER;
+    const grow = level(index) * NEST;
+    const left = Math.min(...inside.map((point) => point.x)) - PADDING - grow;
+    const top = Math.min(...inside.map((point) => point.y)) - PADDING - HEADER - grow - (level(index) ? HEADER : 0);
     return {
       id: `boundary-${index}`, type: 'boundary', position: { x: left, y: top },
-      width: Math.max(...inside.map((point) => point.x)) + NODE_WIDTH + PADDING - left,
-      height: Math.max(...inside.map((point) => point.y)) + NODE_HEIGHT + PADDING - top,
+      width: Math.max(...inside.map((point) => point.x)) + NODE_WIDTH + PADDING + grow - left,
+      height: Math.max(...inside.map((point) => point.y)) + NODE_HEIGHT + PADDING + grow - top,
       data: { label, boundary: type },
     };
   });

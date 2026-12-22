@@ -9,6 +9,7 @@ import type { ChaosResult } from '../types';
 import { useI18n } from '../i18n';
 import type { BoundaryFlowNode, ComponentFlowNode, NoteFlowNode } from './designModel';
 import { kindIcons } from './kindIcons';
+import { TechIcon, hasTechIcon } from '../components/TechIcon';
 
 export const ChaosOverlayContext = createContext<ChaosResult | null>(null);
 
@@ -33,6 +34,7 @@ export function ComponentNode({ id, data, selected }: NodeProps<ComponentFlowNod
   const spec = componentSpecs[data.kind];
   const technology = findTechnology(data.tech);
   const Icon = kindIcons[data.kind];
+  const logo = hasTechIcon(data.tech);
   const utilization = report && report.capacity > 0 ? report.load / report.capacity : 0;
   const isTarget = overlay?.targetId === id;
   const grouped = data.replicas > 1;
@@ -40,7 +42,7 @@ export function ComponentNode({ id, data, selected }: NodeProps<ComponentFlowNod
   const className = `cnode${grouped ? ' cnode-group' : ''} category-${spec.category.toLowerCase()}${selected ? ' selected' : ''}${report ? ` health-${report.health}` : ''}${isTarget ? ' chaos-target' : ''}`;
   const head = (
     <>
-      <span className="cnode-icon"><Icon size={16} /></span>
+      <span className={`cnode-icon${logo ? ' has-logo' : ''}`}>{logo ? <TechIcon id={data.tech} size={22} /> : <Icon size={16} />}</span>
       <span className="cnode-text">
         <span className="cnode-label">{data.label || spec.label}</span>
         <span className="cnode-kind">{technology?.label ?? spec.label}</span>
@@ -56,7 +58,7 @@ export function ComponentNode({ id, data, selected }: NodeProps<ComponentFlowNod
           <div className="replica-stack" aria-label={t.canvas.replicaGroup(data.replicas)}>
             {Array.from({ length: Math.min(data.replicas, VISIBLE_REPLICAS) }, (_, index) => (
               <span key={index} className={`replica${index < lost ? ' down' : ''}`} title={index < lost ? t.canvas.replicaDown : undefined}>
-                <Icon size={11} />{index + 1}
+                {logo ? <TechIcon id={data.tech} size={11} /> : <Icon size={11} />}{index + 1}
               </span>
             ))}
             {data.replicas > VISIBLE_REPLICAS && <span className="replica more">+{data.replicas - VISIBLE_REPLICAS}</span>}
