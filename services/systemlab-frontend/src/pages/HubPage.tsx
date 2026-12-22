@@ -1,15 +1,33 @@
 import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { BookOpen, Check, Download, FileUp, GitPullRequest, LayoutGrid, LoaderCircle, Package, Pencil, RefreshCw, Search, Trash2, TriangleAlert } from 'lucide-react';
 import { api } from '../api';
 import { ApiError } from '../api/httpClient';
 import type { HubListing } from '../api/types';
+import { Tabs } from '../components/Tabs';
+import { MyHub } from '../features/hub/MyHub';
+import { messages as hubMessages } from '../features/hub/messages';
+import { useMessages } from '../lib/messages';
 import { Button, buttonClass, EmptyState, ErrorState, PageLoading, TagChip } from '../components/ui';
 import { useI18n } from '../i18n';
 import { relativeTime } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
 
 export function HubPage() {
+  const m = useMessages(hubMessages);
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'packs' ? 'packs' : 'mine';
+  return (
+    <>
+      <div className="container hub-tabs">
+        <Tabs label={m.tabsLabel} value={tab} onChange={(id) => setParams(id === 'packs' ? { tab: 'packs' } : {})} items={[{ id: 'mine', label: m.tabMine }, { id: 'packs', label: m.tabPacks }]} />
+      </div>
+      {tab === 'mine' ? <MyHub /> : <CommunityPacks />}
+    </>
+  );
+}
+
+function CommunityPacks() {
   const { t } = useI18n();
   const hub = useAsync(() => api.getHub(), []);
   if (hub.loading && !hub.data) return <PageLoading />;

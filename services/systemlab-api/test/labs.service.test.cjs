@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+require('./as-user.cjs');
 const { test } = require('node:test');
 const { LabsService, LAB_QUOTA } = require('../dist/systemlab-api/src/labs/labs.service.js');
 const { RecordStore } = require('../dist/systemlab-api/src/persistence/record-store.js');
@@ -8,16 +9,17 @@ function fakeDatabase() {
   const records = new Map();
   return {
     async query(sql, values) {
-      const key = `${values[0]}:${values[1]}`;
-      if (sql.includes('WHERE kind = $1 AND id = $2') && sql.startsWith('SELECT')) {
+      // Per-user statements: [user, kind, id, payload].
+      const key = `${values[1]}:${values[2]}`;
+      if (sql.includes('kind = $2 AND id = $3') && sql.startsWith('SELECT')) {
         return { rows: records.has(key) ? [{ payload: structuredClone(records.get(key)) }] : [] };
       }
       if (sql.startsWith('SELECT payload')) {
-        return { rows: [...records.entries()].filter(([k]) => k.startsWith(`${values[0]}:`)).reverse().map(([, payload]) => ({ payload: structuredClone(payload) })) };
+        return { rows: [...records.entries()].filter(([k]) => k.startsWith(`${values[1]}:`)).reverse().map(([, payload]) => ({ payload: structuredClone(payload) })) };
       }
-      if (sql.startsWith('INSERT INTO systemlab_records')) {
+      if (sql.startsWith('INSERT INTO systemlab_user_records')) {
         records.delete(key);
-        records.set(key, JSON.parse(values[2]));
+        records.set(key, JSON.parse(values[3]));
         return { rows: [] };
       }
       throw new Error(`Unexpected SQL: ${sql}`);

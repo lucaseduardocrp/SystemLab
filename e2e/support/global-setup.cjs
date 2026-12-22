@@ -2,7 +2,22 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 /** Writes the sound the fake microphone plays: bursts of "speech" separated by silence. */
-module.exports = () => {
+const { signIn } = require('./github-login.cjs');
+
+/** Signs the test user in once (the specs start with that session) and finishes their journey setup. */
+async function signInTestUser() {
+  const base = `http://127.0.0.1:${process.env.E2E_API_PORT ?? 3399}/api`;
+  const cookie = await signIn(base);
+  const response = await fetch(`${base}/journey/profile`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify({ goals: ['architecture'], dailyGoalMinutes: 30, timeZone: 'UTC' }) });
+  if (!response.ok) throw new Error(`Journey setup failed: ${response.status}`);
+  const directory = path.resolve(__dirname, '../.tmp');
+  fs.mkdirSync(directory, { recursive: true });
+  const [name, value] = cookie.split('=');
+  fs.writeFileSync(path.join(directory, 'state.json'), JSON.stringify({ cookies: [{ name, value, domain: '127.0.0.1', path: '/', expires: -1, httpOnly: true, secure: false, sameSite: 'Lax' }], origins: [] }));
+}
+
+module.exports = async () => {
+  await signInTestUser();
   const rate = 48000;
   const speech = 1.6;
   const silence = 3.4;

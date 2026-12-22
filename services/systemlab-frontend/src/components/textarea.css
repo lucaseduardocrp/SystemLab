@@ -1,0 +1,24 @@
+/* Reusable text areas: the plain one and the one that colours what is typed. */
+.textarea { display: block; width: 100%; min-height: 220px; padding: var(--space-12) var(--space-16); resize: vertical; border: var(--border-width) solid var(--border); border-radius: var(--radius-lg); background: var(--bg); color: var(--text); font-size: var(--font-size-md); line-height: var(--line-height-comfortable); outline: 0; }
+.textarea::placeholder { color: var(--text-dim); }
+.textarea:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.textarea:disabled { opacity: .6; cursor: not-allowed; }
+
+.hl-textarea { position: relative; height: clamp(520px, 70vh, 900px); overflow: hidden; border: var(--border-width) solid var(--border); border-radius: var(--radius-lg); background: var(--bg); resize: vertical; }
+.hl-textarea:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.hl-textarea.disabled { opacity: .6; }
+.hl-layer, .hl-input { position: absolute; inset: 0; margin: 0; padding: var(--space-12) var(--space-16); font-family: var(--font-mono); font-size: var(--font-size-sm); line-height: 20px; white-space: pre; tab-size: 2; }
+.hl-layer { overflow: hidden; pointer-events: none; color: var(--text); }
+.hl-layer div { min-height: 20px; }
+.hl-input { width: 100%; height: 100%; resize: none; overflow: auto; border: 0; outline: 0; background: transparent; color: transparent; caret-color: var(--text); }
+.hl-input::placeholder { color: var(--text-dim); }
+.hl-input::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.hl-key { color: #0b6bcb; }
+.hl-string { color: #b5470a; }
+.hl-number { color: #0a7d4f; }
+.hl-literal { color: #7c3aed; }
+.hl-punct { color: var(--text-dim); }
+[data-theme='dark'] .hl-key, :root.dark .hl-key { color: #9cdcfe; }
+[data-theme='dark'] .hl-string, :root.dark .hl-string { color: #ce9178; }
+[data-theme='dark'] .hl-number, :root.dark .hl-number { color: #b5cea8; }
+[data-theme='dark'] .hl-literal, :root.dark .hl-literal { color: #c586c0; }

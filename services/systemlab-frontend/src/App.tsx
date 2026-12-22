@@ -1,4 +1,4 @@
-import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ArrowLeft, Compass } from 'lucide-react';
 import { TopBar } from './components/TopBar';
 import { DsaListPage } from './features/dsa/DsaListPage';
@@ -9,6 +9,9 @@ import { LabsPage } from './features/lab/LabsPage';
 import { SandboxPage } from './features/lab/SandboxPage';
 import { useLabSession } from './features/lab/store';
 import { DsaProblemPage } from './features/dsa/DsaProblemPage';
+import { JourneyPage } from './features/journey/JourneyPage';
+import { useJourney } from './features/journey/JourneyProvider';
+import { SetupPage } from './features/journey/SetupPage';
 import { InterviewRoomPage } from './features/interview/InterviewRoomPage';
 import { InterviewSetupPage } from './features/interview/InterviewSetupPage';
 import { ProjectRoomPage } from './features/projects/ProjectRoomPage';
@@ -32,11 +35,14 @@ function App() {
   const { pathname } = useLocation();
   // These screens fill the window and scroll inside their own panes.
   const lab = useLabSession();
+  const journey = useJourney().state;
   // A lab page is a workspace only once its machines run; before that it is a normal page.
   const inLabRoom = lab?.phase === 'running' && pathname === `/labs/${lab.lab.slug}`;
   const inWorkspace = inLabRoom || /^\/(sessions|dsa|projects|interview)\/[^/]+$/.test(pathname) || /^\/tracks\/[^/]+\/challenges\//.test(pathname);
   // Top-level list pages have no header; give them a way back home. Detail pages carry their own back link.
-  const listPage = /^\/(sessions|dsa|projects|interview|skills|tracks|learn|hub|settings|labs|categories\/[^/]+)$/.test(pathname);
+  const listPage = /^\/(sessions|dsa|projects|interview|skills|journey|journey\/setup|tracks|learn|hub|settings|labs|categories\/[^/]+)$/.test(pathname);
+  // Someone who has not chosen goals yet starts there.
+  if (journey && !journey.profile.onboarded && pathname !== '/journey/setup') return <Navigate to="/journey/setup" replace />;
   return (
     <div className={`app${inWorkspace ? ' app-workspace' : ''}`}>
       <TopBar />
@@ -54,6 +60,8 @@ function App() {
         <Route path="/projects/:roundId" element={<ProjectRoomPage />} />
         <Route path="/interview" element={<InterviewSetupPage />} />
         <Route path="/interview/:interviewId" element={<InterviewRoomPage />} />
+        <Route path="/journey" element={<JourneyPage />} />
+        <Route path="/journey/setup" element={<SetupPage />} />
         <Route path="/skills" element={<SkillsPage />} />
         <Route path="/labs" element={<LabsPage />} />
         <Route path="/labs/sandbox" element={<SandboxPage />} />

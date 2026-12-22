@@ -1,17 +1,12 @@
 import { Link } from 'react-router-dom';
 import { Boxes, Cloud, Code2, Network, ShieldCheck } from 'lucide-react';
-import { api } from '../../api';
 import { ErrorState, PageLoading } from '../../components/ui';
 import { useI18n } from '../../i18n';
 import { useMessages } from '../../lib/messages';
 import { useAsync } from '../../lib/useAsync';
-import { dsaRecords } from '../dsa/progress';
-import { labApi } from '../lab/api';
-import { projectRecords } from '../projects/records';
-import { trackRecords } from '../tracks/progress';
 import { categories, categoryDsa, categoryLabs, type Category, type CategoryId, type ContentKind } from './catalog';
 import { messages } from './messages';
-import { categoryProgress, type History } from './progress';
+import { categoryProgress, loadHistory } from './progress';
 
 const icons: Record<CategoryId, typeof Boxes> = { 'system-design': Boxes, programming: Code2, infrastructure: Network, devsecops: Cloud, cybersecurity: ShieldCheck };
 
@@ -26,11 +21,6 @@ export function kindsOf(item: Category): ContentKind[] {
     learn: item.id === 'system-design',
   };
   return (Object.keys(has) as ContentKind[]).filter((kind) => has[kind]);
-}
-
-async function loadHistory(): Promise<History> {
-  const [tracks, labs, sessions, projects, dsa] = await Promise.all([trackRecords.list(), labApi.listAttempts(), api.listSessions(), projectRecords.list(), dsaRecords.list()]);
-  return { tracks, labs, sessions: sessions.items, projects, dsa };
 }
 
 export function CategoriesPage() {

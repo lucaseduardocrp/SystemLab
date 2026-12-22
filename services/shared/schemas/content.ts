@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const componentKinds = [
+export const componentKinds = [
   'client', 'dns', 'cdn', 'load-balancer', 'api-gateway', 'service', 'worker', 'websocket', 'cache', 'sql',
   'nosql', 'object-storage', 'queue', 'stream', 'search', 'rate-limiter', 'scheduler', 'external',
   'auth', 'workflow', 'stream-processor', 'data-warehouse', 'vector-db', 'observability',

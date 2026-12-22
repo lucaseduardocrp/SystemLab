@@ -198,7 +198,7 @@ body.is-resizing.row, body.is-resizing.row * { cursor: row-resize !important; }
 @media (prefers-reduced-motion: reduce) { .call-status.phase-ai_speaking .waveform i { animation: none; height: 45% !important; } }
 
 /* Skills graph */
-.skills-graph { display: block; width: 100%; height: auto; }
+.skills-graph { display: block; width: 100%; max-width: 760px; max-height: 70vh; height: auto; margin-inline: auto; }
 .skill-link { stroke: var(--border-strong); stroke-width: 1; }
 .skill-node { cursor: pointer; outline: none; pointer-events: bounding-box; }
 .skill-node .hub-label { fill: var(--text); font-size: var(--font-size-base); font-weight: var(--font-weight-bold); }
@@ -242,7 +242,9 @@ body.is-resizing.row, body.is-resizing.row * { cursor: row-resize !important; }
 .quiz-why.ok svg, .quiz-score.ok { color: var(--pass-fg-vivid); }
 .quiz-why.error svg, .quiz-score.error { color: var(--fail-fg-vivid); }
 .quiz-footer { display: flex; align-items: center; gap: var(--space-12); margin-bottom: var(--space-14); }
-.card-link .meter { display: block; }
+.card-link .meter { display: block; margin-top: auto; }
+.card-link .meter + footer { margin-top: 0; }
+.card-link > p.mono-dim { margin-bottom: var(--space-4); }
 @media (max-width: 800px) { .track-layout { grid-template-columns: 1fr; } .lesson-list { position: static; } }
 
 

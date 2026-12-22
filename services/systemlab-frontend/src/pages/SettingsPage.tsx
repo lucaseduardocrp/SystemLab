@@ -4,6 +4,8 @@ import { api } from '../api';
 import { Modal } from '../components/Modal';
 import { Button, ErrorState, PageLoading } from '../components/ui';
 import { AssistantSection, CliSection, VoiceSection } from '../features/settings/AiSettings';
+import { AccountSection } from '../features/settings/AccountSection';
+import { AppearanceSection } from '../features/settings/AppearanceSection';
 import { DesktopAppPanel } from '../features/settings/DesktopAppPanel';
 import { ModelSelect } from '../features/settings/ModelSelect';
 import { useI18n } from '../i18n';
@@ -50,6 +52,10 @@ function SettingsForm({ initial }: { initial: PublicSettings }) {
       {!settings.secretsEncrypted && (
         <div className="banner banner-warning"><ShieldAlert size={18} /><p>{t.settings.secretsWarning}</p></div>
       )}
+
+      <AccountSection />
+
+      <AppearanceSection />
 
       <h2 className="section-title"><KeyRound size={17} />{t.settings.providers}</h2>
       <div className="provider-grid">
@@ -226,10 +232,12 @@ function JudgesSection({ settings, onSaved }: { settings: PublicSettings; onSave
             </div>
           </div>
 
-          <div className="provider-actions">
+          <div className="panel-footer">
+            <span className="panel-footer-note">
+              {!complete && <span className="muted small">{t.settings.incomplete}</span>}
+              {saved && <span className="inline-status ok">{saved}</span>}
+            </span>
             <Button variant="primary" disabled={saving || !complete} onClick={() => void save()}>{saving ? <LoaderCircle size={15} className="spin" /> : <Save size={15} />}{t.settings.savePanel}</Button>
-            {!complete && <span className="muted small">{t.settings.incomplete}</span>}
-            {saved && <span className="inline-status ok">{saved}</span>}
           </div>
         </div>
       )}

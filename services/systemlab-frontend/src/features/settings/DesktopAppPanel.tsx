@@ -39,16 +39,20 @@ export function DesktopAppPanel() {
   return (
     <>
       <h2 className="section-title"><AppWindow size={17} />{m.title}</h2>
-      <div className="panel assistant-config" data-testid="desktop-app">
-        <p className="small">{m.version} {info.version}</p>
-        <p className="muted small">{m.lead}</p>
-        <div className="provider-actions">
-          {info.updates && (
-            <Button variant="primary" size="sm" disabled={checking} onClick={() => { setChecking(true); void app.checkForUpdates().finally(() => setChecking(false)); }}>
-              <RefreshCw size={14} />{m.check}
-            </Button>
-          )}
-          <Button size="sm" onClick={() => void app.openLogs()}><FolderOpen size={14} />{m.logs}</Button>
+      <div className="panel setting-card" data-testid="desktop-app">
+        <div className="setting-row">
+          <div className="setting-text">
+            <strong>{m.version} {info.version}</strong>
+            <small>{m.lead}</small>
+          </div>
+          <div className="setting-actions">
+            {info.updates && (
+              <Button variant="primary" size="sm" disabled={checking} onClick={() => { setChecking(true); void app.checkForUpdates().finally(() => setChecking(false)); }}>
+                <RefreshCw size={14} className={checking ? 'spin' : undefined} />{m.check}
+              </Button>
+            )}
+            <Button size="sm" onClick={() => void app.openLogs()}><FolderOpen size={14} />{m.logs}</Button>
+          </div>
         </div>
       </div>
     </>

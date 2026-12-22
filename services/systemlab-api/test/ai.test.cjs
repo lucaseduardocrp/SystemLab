@@ -5,6 +5,7 @@ const net = require('node:net');
 const path = require('node:path');
 const { after, before, test } = require('node:test');
 const { startMockAi, toneWav } = require('../../../e2e/support/mock-ai.cjs');
+const { signIn } = require('../../../e2e/support/github-login.cjs');
 
 const support = path.resolve(__dirname, '../../../e2e/support');
 const fakeClaude = path.join(support, process.platform === 'win32' ? 'fake-claude.cmd' : 'fake-claude');
@@ -13,6 +14,7 @@ let mock;
 let app;
 let base;
 let directory;
+let cookie;
 
 const freePort = () => new Promise((resolve) => {
   const probe = net.createServer().listen(0, '127.0.0.1', () => { const { port } = probe.address(); probe.close(() => resolve(port)); });
@@ -25,11 +27,13 @@ before(async () => {
   Object.assign(process.env, {
     APP_ENV: 'Development', HOST: '127.0.0.1', PORT: String(port), DATABASE_DIR: directory, API_TOKEN: '',
     OPENAI_API_KEY: 'sk-test', OPENAI_BASE_URL: `${mock.url}/v1`, OPENAI_MODEL: 'mock-model',
+    GITHUB_CLIENT_ID: '', GITHUB_URL: mock.url, GITHUB_API_URL: mock.url,
     ANTHROPIC_API_KEY: '', CLAUDE_CLI_PATH: fakeClaude, SECRETS_KEY: 'test-secret',
     CODEX_CLI_PATH: path.join(directory, 'missing-codex'), GEMINI_CLI_PATH: path.join(directory, 'missing-gemini'),
   });
   app = await require('../dist/systemlab-api/src/server.js').startServer();
   base = `http://127.0.0.1:${port}/api`;
+  cookie = await signIn(base);
 });
 
 after(async () => {
@@ -39,6 +43,7 @@ after(async () => {
 });
 
 const call = async (method, url, body, headers = { 'Content-Type': 'application/json' }) => {
+  headers = { ...headers, Cookie: cookie };
   const response = await fetch(`${base}${url}`, { method, headers, body: body === undefined ? undefined : Buffer.isBuffer(body) ? body : JSON.stringify(body) });
   const text = await response.text();
   return { status: response.status, type: response.headers.get('content-type') ?? '', text, json: () => JSON.parse(text) };

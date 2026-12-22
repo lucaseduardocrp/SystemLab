@@ -38,21 +38,23 @@ export function DesktopVoicePanel({ voice }: { voice: DesktopVoice }) {
   return (
     <>
       <h2 className="section-title"><Mic size={17} />{m.title}</h2>
-      <div className="panel assistant-config" data-testid="desktop-voice">
-        <p className="muted small">{m.lead}</p>
+      <div className="panel setting-card" data-testid="desktop-voice">
+        <p className="muted small setting-lead">{m.lead}</p>
         {status && !status.supported && <p className="muted small">{m.unsupported}</p>}
         {status?.supported && (
-          <>
-            <p className="small" role="status">
-              {busy ? <LoaderCircle size={13} className="spin" /> : state === 'ready' ? <CircleCheck size={13} /> : <CircleX size={13} />} {m.states[status.state]}
-            </p>
-            <div className="provider-actions">
+          <div className="setting-row">
+            <div className="setting-text">
+              <strong className={`setting-state ${state === 'ready' ? 'ok' : state === 'failed' ? 'bad' : ''}`} role="status">
+                {busy ? <LoaderCircle size={15} className="spin" /> : state === 'ready' ? <CircleCheck size={15} /> : <CircleX size={15} />}{m.states[status.state]}
+              </strong>
+              <small>{state === 'absent' ? m.size : <>{m.folder} <code>{status.dir}</code></>}</small>
+            </div>
+            <div className="setting-actions">
               {state === 'absent' && <Button variant="primary" size="sm" onClick={() => void voice.install().then(setStatus)}><Download size={14} />{m.install}</Button>}
               {(state === 'failed' || state === 'stopped') && <Button variant="primary" size="sm" onClick={() => void voice.start().then(setStatus)}><RotateCw size={14} />{m.retry}</Button>}
               {(state === 'failed' || state === 'ready' || state === 'stopped') && <Button size="sm" onClick={() => void voice.install().then(setStatus)}><Download size={14} />{m.repair}</Button>}
             </div>
-            <p className="muted small">{state === 'absent' ? m.size : `${m.folder} ${status.dir}`}</p>
-          </>
+          </div>
         )}
       </div>
     </>

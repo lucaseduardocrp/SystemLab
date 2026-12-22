@@ -67,7 +67,6 @@ export const ptBR = {
     judgesOn: { label: 'JUÍZES ON', title: (provider: string) => `Juízes de IA: ${provider}` },
     apiOff: 'API OFF',
     judgesOff: { label: 'JUÍZES OFF', title: 'Nenhum juiz de IA configurado. Clique para conectar um provedor. Sem juízes você ainda recebe a pré-avaliação automática.' },
-    fullAccess: 'FULL ACCESS',
   },
   library: {
     all: 'Todos',

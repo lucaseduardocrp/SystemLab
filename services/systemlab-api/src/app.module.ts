@@ -1,4 +1,11 @@
-import { Module } from '@nestjs/common';
+import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { AuthController } from './auth/auth.controller';
+import { AuthGuard } from './auth/auth.guard';
+import { AuthMiddleware } from './auth/auth.middleware';
+import { AuthService } from './auth/auth.service';
+import { JourneyController } from './journey/journey.controller';
+import { JourneyService } from './journey/journey.service';
 import { AiController } from './ai/ai.controller';
 import { RecordsController } from './records/records.controller';
 import { VoiceController } from './voice/voice.controller';
@@ -20,7 +27,7 @@ import { WorkbenchController } from './workbench.controller';
 import { WorkbenchService } from './workbench.service';
 
 @Module({
-  controllers: [HealthController, WorkbenchController, SettingsController, HubController, AiController, RecordsController, VoiceController, RunnerController, LabsController],
+  controllers: [HealthController, WorkbenchController, SettingsController, HubController, AiController, RecordsController, VoiceController, RunnerController, LabsController, AuthController, JourneyController],
   providers: [
     { provide: APP_CONFIG, useFactory: loadConfig },
     PostgresService,
@@ -32,6 +39,13 @@ import { WorkbenchService } from './workbench.service';
     VoiceService,
     RunnerService,
     LabsService,
+    AuthService,
+    JourneyService,
+    { provide: APP_GUARD, useClass: AuthGuard },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(AuthMiddleware).forRoutes('*');
+  }
+}

@@ -66,7 +66,6 @@ export const en: Messages = {
     judgesOn: { label: 'JUDGES ON', title: (provider) => `AI judges: ${provider}` },
     apiOff: 'API OFF',
     judgesOff: { label: 'JUDGES OFF', title: 'No AI judge configured. Click to connect a provider. Without judges you still get the automatic pre-check.' },
-    fullAccess: 'FULL ACCESS',
   },
   library: {
     all: 'All',

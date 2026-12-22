@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { History, Phone, Search, Shuffle, Trash2 } from 'lucide-react';
 import { interviewLengths, type InterviewStyle } from '@shared/interview';
+import { localeNames, locales, type Locale } from '@shared/i18n/locale';
 import { ai } from '../../api/ai';
 import { api } from '../../api';
 import { Button, DifficultyBadge, ErrorState, PageLoading } from '../../components/ui';
@@ -9,6 +10,9 @@ import { useI18n } from '../../i18n';
 import { relativeTime } from '../../lib/format';
 import { useMessages } from '../../lib/messages';
 import { useAsync } from '../../lib/useAsync';
+import { interviewBrief, hubDataSchemas, type HubItem } from '@shared/hub';
+import { hubItems } from '../hub/store';
+import { messages as hubText } from '../hub/messages';
 import { messages } from './messages';
 import { emptyDesign, interviewRecords } from './records';
 
@@ -23,6 +27,8 @@ function Choice({ active, onClick, title, hint }: { active: boolean; onClick: ()
 
 export function InterviewSetupPage() {
   const m = useMessages(messages);
+  const hm = useMessages(hubText);
+  const [contextId, setContextId] = useState('');
   const { locale, t } = useI18n();
   const navigate = useNavigate();
   const [pick, setPick] = useState(false);
@@ -31,16 +37,17 @@ export function InterviewSetupPage() {
   const [minutes, setMinutes] = useState<number>(30);
   const [style, setStyle] = useState<InterviewStyle>('real');
   const [input, setInput] = useState<'voice' | 'text'>('voice');
+  const [interviewLocale, setInterviewLocale] = useState<Locale>(locale);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const loaded = useAsync(async () => {
-    const [problems, assistant, records] = await Promise.all([api.listProblems(), ai.status().catch(() => null), interviewRecords.list()]);
-    return { problems: problems.items, assistant, records };
+    const [problems, assistant, records, hub] = await Promise.all([api.listProblems(), ai.status().catch(() => null), interviewRecords.list(), hubItems.list().catch(() => [] as HubItem[])]);
+    return { problems: problems.items, assistant, records, contexts: hub.filter((item) => item.kind === 'interview') };
   }, [locale]);
 
   if (loaded.loading) return <PageLoading />;
   if (!loaded.data) return <div className="container page"><ErrorState message={loaded.error ?? ''} onRetry={loaded.reload} /></div>;
-  const { problems, assistant, records } = loaded.data;
+  const { problems, assistant, records, contexts } = loaded.data;
   const matches = problems.filter((problem) => `${problem.title} ${problem.tags.join(' ')}`.toLowerCase().includes(search.trim().toLowerCase()));
 
   async function start() {
@@ -49,10 +56,13 @@ export function InterviewSetupPage() {
     try {
       const problemId = pick && chosen ? chosen : problems[Math.floor(Math.random() * problems.length)].id;
       const { title, statement, functionalRequirements, nonFunctionalRequirements, scale } = await api.getProblem(problemId);
+      const context = contexts.find((item) => item.id === contextId);
+      const parsedContext = context ? hubDataSchemas.interview.safeParse(context.data) : null;
+      const brief = parsedContext?.success ? interviewBrief(parsedContext.data) : '';
       const now = new Date().toISOString();
       const record = await interviewRecords.put({
-        id: crypto.randomUUID(), updatedAt: now, startedAt: now, problemId, minutes, style, input, locale,
-        problem: { title, statement, functionalRequirements, nonFunctionalRequirements, scale },
+        id: crypto.randomUUID(), updatedAt: now, startedAt: now, problemId, minutes, style, input, locale: interviewLocale,
+        problem: { title, statement: brief ? `${statement}\n\n${brief}` : statement, functionalRequirements, nonFunctionalRequirements, scale },
         elapsedSeconds: 0, stage: 1, turns: [], design: emptyDesign(),
       });
       navigate(`/interview/${record.id}`);
@@ -93,6 +103,16 @@ export function InterviewSetupPage() {
             </>
           )}
         </section>
+        {contexts.length > 0 && (
+          <section>
+            <h4 className="panel-label">{hm.interviewContext}</h4>
+            <div className="choice-row" role="radiogroup" aria-label={hm.interviewContext}>
+              <Choice active={!contextId} onClick={() => setContextId('')} title={hm.interviewContextNone} />
+              {contexts.map((item) => <Choice key={item.id} active={contextId === item.id} onClick={() => setContextId(item.id)} title={item.title} />)}
+            </div>
+            <p className="muted small">{hm.interviewContextHint}</p>
+          </section>
+        )}
         <section>
           <h4 className="panel-label">{m.length}</h4>
           <div className="choice-row" role="radiogroup" aria-label={m.length}>
@@ -105,6 +125,13 @@ export function InterviewSetupPage() {
             <Choice active={style === 'real'} onClick={() => setStyle('real')} title={m.real} hint={m.realHint} />
             <Choice active={style === 'practice'} onClick={() => setStyle('practice')} title={m.practice} hint={m.practiceHint} />
           </div>
+        </section>
+        <section>
+          <h4 className="panel-label">{m.language}</h4>
+          <div className="choice-row" role="radiogroup" aria-label={m.language}>
+            {locales.map((value) => <Choice key={value} active={interviewLocale === value} onClick={() => setInterviewLocale(value)} title={localeNames[value]} />)}
+          </div>
+          <p className="muted small">{m.languageHint}</p>
         </section>
         <section>
           <h4 className="panel-label">{m.input}</h4>

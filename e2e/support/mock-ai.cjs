@@ -31,6 +31,18 @@ function startMockAi(port = 0) {
     const json = (value) => { response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(value)); };
     log.push(`${request.method} ${url.pathname}`);
     if (url.pathname === '/health') return json({ ok: true });
+    // GitHub's Device Flow and profile endpoint: the client id is the login, and the code is approved at once.
+    if (url.pathname === '/login/device/code') {
+      const clientId = new URLSearchParams(body.toString('utf8')).get('client_id');
+      return json({ device_code: `device-${clientId}`, user_code: 'MOCK-0000', verification_uri: 'https://github.com/login/device', expires_in: 900, interval: 1 });
+    }
+    if (url.pathname === '/login/oauth/access_token') return json({ access_token: new URLSearchParams(body.toString('utf8')).get('device_code') });
+    if (url.pathname === '/user') {
+      const login = String(request.headers.authorization ?? '').replace('Bearer device-', '');
+      let id = 0;
+      for (const char of login) id = (id * 31 + char.charCodeAt(0)) % 1_000_000;
+      return json({ id: id + 1, login, name: login, avatar_url: null });
+    }
     if (url.pathname === '/') return json({ ok: true });
     if (url.pathname === '/__log') return json(log);
     if (url.pathname.endsWith('/models')) return json({ data: [{ id: 'mock-model' }] });

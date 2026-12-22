@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { TEST_USER } = require('./as-user.cjs');
 const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
@@ -24,28 +25,30 @@ const hubIndex = path.resolve(__dirname, '../../../hub/dist/index.json');
 
 function fakeDatabase() {
   const records = new Map();
+  // Values of the per-user statements: [user, kind, id, payload]; records are keyed by kind:id for the one test user.
   return {
     records,
     async query(sql, values) {
-      if (sql.startsWith('SELECT payload FROM systemlab_records WHERE kind = $1 AND id = $2')) {
-        const record = records.get(`${values[0]}:${values[1]}`);
+      if (sql.startsWith('SELECT payload FROM systemlab_user_records WHERE user_id = $1 AND kind = $2 AND id = $3')) {
+        const record = records.get(`${values[1]}:${values[2]}`);
         return { rows: record ? [{ payload: structuredClone(record) }] : [] };
       }
-      if (sql.startsWith('SELECT payload FROM systemlab_records WHERE kind = $1 ORDER BY')) {
-        return { rows: [...records.entries()].filter(([key]) => key.startsWith(`${values[0]}:`)).reverse().map(([, payload]) => ({ payload: structuredClone(payload) })) };
+      if (sql.startsWith('SELECT payload FROM systemlab_user_records WHERE user_id = $1 AND kind = $2 ORDER BY')) {
+        return { rows: [...records.entries()].filter(([key]) => key.startsWith(`${values[1]}:`)).reverse().map(([, payload]) => ({ payload: structuredClone(payload) })) };
       }
-      if (sql.startsWith('INSERT INTO systemlab_records')) {
-        records.delete(`${values[0]}:${values[1]}`);
-        records.set(`${values[0]}:${values[1]}`, JSON.parse(values[2]));
+      if (sql.startsWith('INSERT INTO systemlab_user_records')) {
+        assert.equal(values[0], TEST_USER.id);
+        records.delete(`${values[1]}:${values[2]}`);
+        records.set(`${values[1]}:${values[2]}`, JSON.parse(values[3]));
         return { rows: [] };
       }
-      if (sql.startsWith('DELETE FROM systemlab_records WHERE kind = $1 AND id = $2')) {
-        records.delete(`${values[0]}:${values[1]}`);
+      if (sql.startsWith('DELETE FROM systemlab_user_records WHERE user_id = $1 AND kind = $2 AND id = $3')) {
+        records.delete(`${values[1]}:${values[2]}`);
         return { rows: [] };
       }
-      if (sql.startsWith('DELETE FROM systemlab_records WHERE (kind')) {
+      if (sql.startsWith('DELETE FROM systemlab_user_records WHERE user_id = $1 AND ((kind')) {
         for (const [key, payload] of records) {
-          if (key === `session:${values[0]}` || ((key.startsWith('chaos-run:') || key.startsWith('evaluation:')) && payload.sessionId === values[0])) records.delete(key);
+          if (key === `session:${values[1]}` || ((key.startsWith('chaos-run:') || key.startsWith('evaluation:')) && payload.sessionId === values[1])) records.delete(key);
         }
         return { rows: [] };
       }
@@ -413,6 +416,7 @@ test('the embedded PostgreSQL stores records and keeps them across restarts', as
   };
   try {
     const first = await open();
+    await first.db.query('INSERT INTO systemlab_users (id, github_id, login) VALUES ($1, 1, $2)', [TEST_USER.id, TEST_USER.login]);
     await first.store.write('session', 's1', { id: 's1', title: 'Ação "x"' });
     await first.store.write('evaluation', 'e1', { sessionId: 's1' });
     await first.store.write('session', 's2', { id: 's2' });

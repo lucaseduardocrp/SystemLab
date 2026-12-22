@@ -1,6 +1,7 @@
 import { Controller, Get, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import type { HealthResponse } from '../../shared/types/api';
+import { Public } from './auth/public';
 import { PostgresService } from './persistence/postgres.service';
 import { WorkbenchService } from './workbench.service';
 
@@ -8,6 +9,7 @@ import { WorkbenchService } from './workbench.service';
 export class HealthController {
   constructor(private readonly postgres: PostgresService, private readonly workbench: WorkbenchService) {}
 
+  @Public()
   @Get()
   async getHealth(@Res({ passthrough: true }) response: Response): Promise<HealthResponse> {
     const databaseReady = await this.postgres.healthCheck();

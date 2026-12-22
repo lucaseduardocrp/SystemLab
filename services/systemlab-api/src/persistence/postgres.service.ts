@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { APP_CONFIG, type AppConfig } from '../config/app-config';
 import { openDatabase, type Database } from './database-provider';
+import { SCHEMA } from './schema';
 
 @Injectable()
 export class PostgresService implements OnModuleInit, OnModuleDestroy {
@@ -15,16 +16,7 @@ export class PostgresService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleInit(): Promise<void> {
     this.db = await openDatabase(this.config);
-    await this.query(`
-      CREATE TABLE IF NOT EXISTS systemlab_records (
-        kind text NOT NULL,
-        id text NOT NULL,
-        payload jsonb NOT NULL,
-        updated_at timestamptz NOT NULL DEFAULT now(),
-        PRIMARY KEY (kind, id)
-      )
-    `);
-    await this.query('CREATE INDEX IF NOT EXISTS systemlab_records_updated_idx ON systemlab_records (kind, updated_at DESC)');
+    for (const statement of SCHEMA) await this.query(statement);
     const encoding = await this.query<{ server_encoding: string }>('SHOW server_encoding');
     if (encoding.rows[0]?.server_encoding !== 'UTF8') {
       this.logger.warn(`Database encoding is ${encoding.rows[0]?.server_encoding}; SystemLab stores Unicode text and requires a UTF8 database.`);

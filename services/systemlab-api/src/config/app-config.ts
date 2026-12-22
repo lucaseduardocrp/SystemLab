@@ -26,6 +26,9 @@ const environmentSchema = z.object({
   HUB_INDEX_URL: optionalSetting,
   VOICE_TTS_URL: optionalUrl,
   VOICE_STT_URL: optionalUrl,
+  GITHUB_CLIENT_ID: optionalSetting,
+  GITHUB_URL: z.preprocess((value) => value === '' ? undefined : value, z.string().url().default('https://github.com')),
+  GITHUB_API_URL: z.preprocess((value) => value === '' ? undefined : value, z.string().url().default('https://api.github.com')),
 });
 
 export interface AppConfig {
@@ -58,6 +61,10 @@ export interface AppConfig {
   /** Set by the desktop app, which runs the voice services itself; they win over the saved addresses. */
   voiceTtsUrl?: string;
   voiceSttUrl?: string;
+  /** Client ID of the GitHub OAuth app used to sign in (Device Flow: no secret, no redirect). It can also be saved from the sign-in screen. */
+  githubClientId?: string;
+  githubUrl: string;
+  githubApiUrl: string;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -90,6 +97,9 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
     secretsKey: values.SECRETS_KEY,
     voiceTtsUrl: values.VOICE_TTS_URL,
     voiceSttUrl: values.VOICE_STT_URL,
+    githubClientId: values.GITHUB_CLIENT_ID,
+    githubUrl: values.GITHUB_URL.replace(/\/+$/, ''),
+    githubApiUrl: values.GITHUB_API_URL.replace(/\/+$/, ''),
     hubIndexUrl: values.HUB_INDEX_URL ?? resolve(__dirname, '../../../../../../hub/dist/index.json'),
   };
 }

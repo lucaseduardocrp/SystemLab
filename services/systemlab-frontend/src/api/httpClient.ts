@@ -9,6 +9,9 @@ import type { ApiClient, HubListing, ProviderTestResult } from './types';
 /** Fired after settings are saved so indicators such as the top bar can refresh. */
 export const SETTINGS_CHANGED_EVENT = 'systemlab:settings-changed';
 
+/** Fired when the API answers 401: the session ended, and the app goes back to the sign-in screen. */
+export const UNAUTHORIZED_EVENT = 'systemlab:unauthorized';
+
 export const apiBase = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
 export class ApiError extends Error {
@@ -25,6 +28,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(getMessages().api.unreachable, 0);
   }
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     let message = getMessages().api.requestFailed(response.status);
     let details: Record<string, unknown> | null = null;
     try {

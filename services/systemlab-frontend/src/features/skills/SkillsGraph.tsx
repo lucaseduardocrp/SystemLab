@@ -48,21 +48,21 @@ export function SkillsGraph({ states, locale, selected, onSelect, matches, you, 
                   <line className="skill-link" x1={hub.x} y1={hub.y} x2={point.x} y2={point.y} />
                   <Pick selected={selected === skill.id} label={skill.label[locale]} onPick={() => onSelect(skill.id)} className={`${state.score === null ? '' : ' tested'}${matches(skill.id) ? '' : ' dim'}`}>
                     <title>{`${skill.label[locale]}${state.score === null ? '' : ` · ${state.score}`}`}</title>
-                    <circle className={`skill-dot status-${state.status}`} cx={point.x} cy={point.y} r={state.score === null ? 9 : 9 + state.score / 12} />
-                    <text x={point.x} y={point.y + 32} textAnchor="middle">{skill.label[locale]}</text>
+                    <circle className={`skill-dot status-${state.status}`} cx={point.x} cy={point.y} r={state.score === null ? 7 : 7 + state.score / 16} />
+                    <text x={point.x} y={point.y + 26} textAnchor="middle">{skill.label[locale]}</text>
                   </Pick>
                 </g>
               );
             })}
             <Pick selected={selected === area.id} label={area.label[locale]} onPick={() => onSelect(area.id)}>
-              <circle className="skill-hub" cx={hub.x} cy={hub.y} r="17" />
-              <text className="hub-label" x={hub.x} y={hub.y - 24} textAnchor="middle">{area.label[locale]}</text>
+              <circle className="skill-hub" cx={hub.x} cy={hub.y} r="13" />
+              <text className="hub-label" x={hub.x} y={hub.y - 20} textAnchor="middle">{area.label[locale]}</text>
             </Pick>
           </g>
         );
       })}
       <Pick selected={selected === 'you'} label={you} onPick={() => onSelect('you')}>
-        <circle className="skill-you" cx={CENTER.x} cy={CENTER.y} r="34" />
+        <circle className="skill-you" cx={CENTER.x} cy={CENTER.y} r="28" />
         <text className="you-label" x={CENTER.x} y={CENTER.y + 5} textAnchor="middle">{you}</text>
       </Pick>
     </svg>
