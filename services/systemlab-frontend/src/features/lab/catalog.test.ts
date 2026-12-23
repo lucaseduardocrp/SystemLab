@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { skillAreas } from '@shared/interview/skills';
-import { getLab, labPaths, labs } from '@shared/lab';
+import { getLab, instantiate, labPaths, labs } from '@shared/lab';
 
 const unique = (values: string[]) => expect(new Set(values).size, values.join()).toBe(values.length);
 
@@ -68,6 +68,20 @@ describe('cyber lab catalog', () => {
           }
         }
       }
+    }
+  });
+
+  it('varies between attempts without changing ids, and stays translated', () => {
+    const ids = (lab: (typeof labs)[number]) => lab.missions.map((mission) => [mission.id, mission.checks.map((check) => check.id)]);
+    for (const lab of labs.filter((item) => item.vary)) {
+      const variants = ['a', 'b', 'c', 'd'].map((seed) => instantiate(lab, seed));
+      for (const variant of variants) {
+        expect(ids(variant), lab.slug).toEqual(ids(lab));
+        expect(variant.nodes.map((node) => node.name)).toEqual(lab.nodes.map((node) => node.name));
+        expect(untranslated(variant, lab.slug)).toEqual([]);
+      }
+      expect(new Set(variants.map((variant) => JSON.stringify([variant.nodes, variant.missions]))).size, lab.slug).toBeGreaterThan(1);
+      expect(instantiate(lab, 'a'), lab.slug).toEqual(variants[0]);
     }
   });
 

@@ -60,6 +60,15 @@ export function mountTerminal(runtime: LabRuntime, environmentId: string, node: 
   };
 }
 
+/** The last lines of a machine's screen, for the tutor. Empty when its terminal was never opened. */
+export function readTerminal(node: string, lines = 60): string {
+  const buffer = entries.get(node)?.term.buffer.active;
+  if (!buffer) return '';
+  const text: string[] = [];
+  for (let at = Math.max(0, buffer.length - lines); at < buffer.length; at++) text.push(buffer.getLine(at)?.translateToString(true) ?? '');
+  return text.join('\n').trim();
+}
+
 export function retintTerminals() {
   for (const { term } of entries.values()) term.options.theme = theme();
 }

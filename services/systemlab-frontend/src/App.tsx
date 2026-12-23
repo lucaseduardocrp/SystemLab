@@ -16,7 +16,15 @@ import { InterviewRoomPage } from './features/interview/InterviewRoomPage';
 import { InterviewSetupPage } from './features/interview/InterviewSetupPage';
 import { ProjectRoomPage } from './features/projects/ProjectRoomPage';
 import { ProjectsPage } from './features/projects/ProjectsPage';
+import { TransitionPage } from './features/career/TransitionPage';
+import { ChallengeBriefPage, ChallengesPage } from './features/challenges/ChallengesPage';
+import { ChallengeRunPage } from './features/challenges/ChallengeRunPage';
 import { SkillsPage } from './features/skills/SkillsPage';
+import { CampaignPage } from './features/study/CampaignPage';
+import { DiagnosticPage } from './features/study/DiagnosticPage';
+import { ExamPage } from './features/study/ExamPage';
+import { PortfolioPage } from './features/study/PortfolioPage';
+import { ReviewPage } from './features/study/ReviewPage';
 import { ChallengePage } from './features/tracks/ChallengePage';
 import { TrackModulePage } from './features/tracks/TrackModulePage';
 import { TracksPage } from './features/tracks/TracksPage';
@@ -42,7 +50,7 @@ function App() {
   // Top-level list pages have no header; give them a way back home. Detail pages carry their own back link.
   const listPage = /^\/(sessions|dsa|projects|interview|skills|journey|journey\/setup|tracks|learn|hub|settings|labs|categories\/[^/]+)$/.test(pathname);
   // Someone who has not chosen goals yet starts there.
-  if (journey && !journey.profile.onboarded && pathname !== '/journey/setup') return <Navigate to="/journey/setup" replace />;
+  if (journey && !journey.profile.onboarded && !['/journey/setup', '/diagnostic'].includes(pathname)) return <Navigate to="/journey/setup" replace />;
   return (
     <div className={`app${inWorkspace ? ' app-workspace' : ''}`}>
       <TopBar />
@@ -62,7 +70,16 @@ function App() {
         <Route path="/interview/:interviewId" element={<InterviewRoomPage />} />
         <Route path="/journey" element={<JourneyPage />} />
         <Route path="/journey/setup" element={<SetupPage />} />
+        <Route path="/journey/transition" element={<TransitionPage />} />
+        <Route path="/challenges" element={<ChallengesPage />} />
+        <Route path="/challenges/runs/:runId" element={<ChallengeRunPage />} />
+        <Route path="/challenges/:challengeId" element={<ChallengeBriefPage />} />
         <Route path="/skills" element={<SkillsPage />} />
+        <Route path="/review" element={<ReviewPage />} />
+        <Route path="/exams" element={<ExamPage />} />
+        <Route path="/diagnostic" element={<DiagnosticPage />} />
+        <Route path="/campaigns" element={<CampaignPage />} />
+        <Route path="/portfolio" element={<PortfolioPage />} />
         <Route path="/labs" element={<LabsPage />} />
         <Route path="/labs/sandbox" element={<SandboxPage />} />
         <Route path="/labs/:slug" element={<LabRoomPage />} />

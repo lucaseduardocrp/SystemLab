@@ -1,7 +1,8 @@
 // The pieces of content a learner can finish ("nodes"), where each one is, whether it is done, and the order in
 // which a goal walks through them. Everything here is derived from the catalogs and the stored progress.
 import { coreCatalog } from '@shared/catalog/catalog';
-import { GOALS, goalDef } from '@shared/journey/goals';
+import { realChallenges } from '@shared/challenges';
+import { GOALS, goalDef, TRANSITION_GOAL } from '@shared/journey/goals';
 import type { CompletedNode } from '@shared/journey/types';
 import type { NodeKind } from '@shared/journey/rules';
 import type { Localized } from '@shared/i18n/locale';
@@ -28,7 +29,7 @@ export interface TrailNode {
 
 const difficultyTier = { Easy: 0, Medium: 1, Hard: 2 } as const;
 const labTier = { beginner: 0, intermediate: 1, advanced: 2 } as const;
-const KIND_ORDER: Record<NodeKind, number> = { track: 0, lab: 1, project: 2, design: 3, dsa: 4 };
+const KIND_ORDER: Record<NodeKind, number> = { track: 0, lab: 1, project: 2, design: 3, dsa: 4, challenge: 5 };
 
 /** Every piece of content of one subject, in the order the library lists it. */
 function nodesOf(item: Category): TrailNode[] {
@@ -46,7 +47,8 @@ function nodesOf(item: Category): TrailNode[] {
     return problem ? [{ id: `design:${id}`, kind: 'design' as const, title: l(problem.title, problem.title), tier: difficultyTier[problem.difficulty], category: item.id, route: `/problems/${id}`, minutes: problem.estimatedMinutes }] : [];
   });
   const dsa = categoryDsa(item).map((problem) => ({ id: `dsa:${problem.id}`, kind: 'dsa' as const, title: problem.title, tier: difficultyTier[problem.difficulty], category: item.id, route: `/dsa/${problem.id}`, minutes: 20 }));
-  return [...tracks, ...labNodes, ...projects, ...design, ...dsa];
+  const challenges = realChallenges.filter((entry) => entry.category === item.id).map((entry) => ({ id: `challenge:${entry.id}`, kind: 'challenge' as const, title: entry.title, tier: entry.tier, category: item.id, route: `/challenges/${entry.id}`, minutes: entry.hours * 60 }));
+  return [...tracks, ...labNodes, ...projects, ...design, ...dsa, ...challenges];
 }
 
 /** Every node of the library, once. */
@@ -70,6 +72,7 @@ export function nodeProgress(node: TrailNode, history: History): number {
     case 'lab': return Number(history.labs.some((attempt) => attempt.labSlug === ref && attempt.score >= PASS_SCORE));
     case 'design': return Number(history.sessions.some((session) => session.problemId === ref && (session.bestScore ?? 0) >= PASS_SCORE));
     case 'project': return Number(history.projects.some((round) => round.scenarioId === ref && round.report));
+    case 'challenge': return Number((history.challenges ?? []).some((run) => run.challengeId === ref && run.assessment));
     case 'dsa': return Number(history.dsa.some((entry) => entry.id === ref && entry.solved));
   }
 }
@@ -96,10 +99,10 @@ function goalNodes(goalId: string): TrailNode[] {
 
 /**
  * One path for all the goals chosen: the first goal (the main one) gets two steps for every one of the others,
- * and a piece of content that serves two goals appears once.
+ * and a piece of content that serves two goals appears once. A career transition brings its own steps.
  */
-export function buildTrail(goalIds: string[]): TrailNode[] {
-  const lists = goalIds.map((id, index) => ({ nodes: goalNodes(id), weight: index === 0 ? 2 : 1 }));
+export function buildTrail(goalIds: string[], transition: TrailNode[] = []): TrailNode[] {
+  const lists = goalIds.map((id, index) => ({ nodes: id === TRANSITION_GOAL ? transition : goalNodes(id), weight: index === 0 ? 2 : 1 }));
   const seen = new Set<string>();
   const trail: TrailNode[] = [];
   const cursors = lists.map(() => 0);

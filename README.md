@@ -24,6 +24,21 @@ Five more screens prepare the rest of an interview loop.
 - **Interview** — a system design interview that works like a call. Choose a problem (or be surprised), 15, 30 or 45 minutes, a real interview or practice with explanations, and voice or text. The interviewer sees the whiteboard you draw on, moves through five stages, and can be interrupted by talking over it. The report scores each stage.
 - **Skills** — a graph of 49 skills computed from your interviews, project rounds, solved problems and study tracks, showing what is strong, slipping or only seen once.
 
+## Study tools
+
+Below the subjects on the home page:
+
+- **Review**: questions missed in quizzes and exams come back after 1, 3, 7, 16 and 35 days.
+- **Placement test**: two questions per module, to find where to start.
+- **Real projects**: choose the folder of a project of yours, or build one of ten briefs. The assistant model reads the code, interviews you about it by voice or text, and then shows strengths, weaknesses with the file and line, a verdict per decision and an estimated level. The folder is opened read-only; `.gitignore`, dependencies and credential files are skipped, and recognised secrets are hidden before anything is sent, which is a safety net and not a guarantee. A large project is read in part, and the page says how much. The level comes from fixed rules over scored criteria; it is an estimate, not any company's levelling.
+- **Campaigns**: one incident told through several labs, ending in a report for the board.
+- **Mock exams**: timed tests per certification, graded by domain. Original study material.
+- **Portfolio**: passed labs, reports, exams and skills as Markdown. A record of practice, not a certification.
+
+**Career transition** is a goal under Journey: choose your current role and seniority and the destination, and the plan skips what transfers, asks only for a test where there is a base, and orders the rest, with the time it takes at your pace. Role profiles are SystemLab's own (`services/shared/career/roles.ts`).
+
+The **Skills** and **Journey** screens suggest next steps from the weakest skills. Labs have a tutor that sees the missions and the terminal and guides without handing over the answer. Hints and revealed solutions lower what a lab says about a skill, not its score.
+
 Your code only runs in your own browser, in a Web Worker with network access removed. The server never executes it.
 
 ### The assistant model

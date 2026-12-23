@@ -3,6 +3,8 @@ import { localized as l, type Localized } from '../i18n/locale';
 // What a learner can aim for. A goal maps onto the subjects of the library (the `categories` of the app); the
 // screens turn it into a path through the content.
 
+/** Its path is not made of subjects: it comes from the learner's career transition plan. */
+export const TRANSITION_GOAL = 'transition';
 export type GoalId = 'architecture' | 'cybersecurity' | 'devops' | 'networking' | 'algorithms' | 'certifications';
 
 export interface GoalDef {
@@ -26,5 +28,5 @@ export const GOALS: readonly GoalDef[] = [
 
 export const GOAL_IDS: readonly GoalId[] = GOALS.map((goal) => goal.id);
 export const MAX_GOALS = 4;
-export const isGoalId = (value: unknown): value is GoalId => typeof value === 'string' && (GOAL_IDS as readonly string[]).includes(value);
+export const isGoalId = (value: unknown): value is GoalId | typeof TRANSITION_GOAL => typeof value === 'string' && (value === TRANSITION_GOAL || (GOAL_IDS as readonly string[]).includes(value));
 export const goalDef = (id: string): GoalDef | undefined => GOALS.find((goal) => goal.id === id);

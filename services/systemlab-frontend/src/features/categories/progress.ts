@@ -2,6 +2,7 @@ import { trackModule, PASS_SCORE } from '@shared/tracks';
 import type { LabAttempt } from '@shared/lab/types';
 import { api } from '../../api';
 import type { SessionSummary } from '../../types';
+import { challengeRecords, type ChallengeRecord } from '../challenges/records';
 import { dsaRecords, type DsaProgress } from '../dsa/progress';
 import { labApi } from '../lab/api';
 import { projectRecords, type ProjectRound } from '../projects/records';
@@ -14,12 +15,13 @@ export interface History {
   sessions: SessionSummary[];
   projects: ProjectRound[];
   dsa: DsaProgress[];
+  challenges?: ChallengeRecord[];
 }
 
 /** Everything the learner has done, read from the stored records. */
 export async function loadHistory(): Promise<History> {
-  const [tracks, labs, sessions, projects, dsa] = await Promise.all([trackRecords.list(), labApi.listAttempts(), api.listSessions(), projectRecords.list(), dsaRecords.list()]);
-  return { tracks, labs, sessions: sessions.items, projects, dsa };
+  const [tracks, labs, sessions, projects, dsa, challenges] = await Promise.all([trackRecords.list(), labApi.listAttempts(), api.listSessions(), projectRecords.list(), dsaRecords.list(), challengeRecords.list()]);
+  return { tracks, labs, sessions: sessions.items, projects, dsa, challenges };
 }
 
 export interface CategoryProgress { done: number; total: number; percent: number }

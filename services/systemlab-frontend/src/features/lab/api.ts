@@ -11,7 +11,7 @@ export interface LabAuditEvent {
 
 export interface NewEnvironment { labSlug: string; labVersion: number; driver: LabDriver; ramMb: number }
 export interface EnvironmentUpdate { state?: EnvironmentState; completedMissions?: string[] }
-export interface NewAttempt { environmentId: string; labSlug: string; score: number; results: CheckResult[]; report: string; startedAt: string; finishedAt: string }
+export interface NewAttempt { environmentId: string; labSlug: string; score: number; results: CheckResult[]; report: string; startedAt: string; finishedAt: string; hintsUsed?: number; solutionsRevealed?: number }
 
 const id = encodeURIComponent;
 const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });

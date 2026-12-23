@@ -1,5 +1,6 @@
 // Contracts of the Cyber Lab, shared by the runtime, the assessment engine, the UI and the API.
 import type { Localized } from '../i18n/locale';
+import type { Random } from './variation';
 
 export type LabDriver = 'wasm' | 'qemu';
 export type LabDifficulty = 'beginner' | 'intermediate' | 'advanced';
@@ -63,6 +64,8 @@ export interface LabDefinition {
   networks: LabNetwork[];
   nodes: LabNode[];
   missions: LabMission[];
+  /** Rebuilds the parts that change between attempts (see ./variation). */
+  vary?: (random: Random) => Partial<Pick<LabDefinition, 'nodes' | 'missions' | 'summary'>>;
 }
 
 export interface LabPath { id: string; title: Localized; summary: Localized; labs: string[] }
@@ -101,4 +104,7 @@ export interface LabAttempt {
   report: string;
   startedAt: string;
   finishedAt: string;
+  /** Help taken during the attempt; it lowers what the attempt says about a skill, not its score. */
+  hintsUsed?: number;
+  solutionsRevealed?: number;
 }

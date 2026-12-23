@@ -2,7 +2,9 @@
 import { useSyncExternalStore } from 'react';
 import type { Frame } from '@shared/lab/runtime';
 import { runChecks, score } from '@shared/lab/engine';
+import { instantiate } from '@shared/lab/variation';
 import type { CheckResult, LabAttempt, LabCheck, LabDefinition } from '@shared/lab/types';
+import type { ChatMessage } from '../../api/ai';
 import { ApiError } from '../../api/httpClient';
 import { labApi } from './api';
 import { createWasmRuntime, loadBrowserAssets } from './runtime';
@@ -25,6 +27,10 @@ export interface LabSession {
   progress: Record<string, BootPhase>;
   results: Record<string, CheckResult>;
   completed: string[];
+  /** Hints shown and solutions revealed, per mission. Survives resets: the help was taken. */
+  hints: Record<string, number>;
+  revealed: Record<string, boolean>;
+  tutor: ChatMessage[];
   startedAt: string;
   busy: Busy;
   /** Why creating or the last operation failed. */
@@ -92,7 +98,9 @@ export const labRamMb = (lab: LabDefinition) => lab.nodes.reduce((total, node) =
 export async function startLab(lab: LabDefinition): Promise<void> {
   if (session && session.phase !== 'failed') return;
   const startedAt = new Date().toISOString();
-  session = { lab, phase: 'creating', recordId: null, environmentId: null, progress: {}, results: {}, completed: [], startedAt, busy: null, error: null, conflictId: null };
+  // Each attempt gets its own variant of the lab.
+  const instance = instantiate(lab, startedAt);
+  session = { lab: instance, phase: 'creating', recordId: null, environmentId: null, progress: {}, results: {}, completed: [], hints: {}, revealed: {}, tutor: [], startedAt, busy: null, error: null, conflictId: null };
   clearFrames();
   emit();
   const run = booting.then(async () => {
@@ -102,7 +110,7 @@ export async function startLab(lab: LabDefinition): Promise<void> {
     try {
       recordId = (await labApi.createEnvironment({ labSlug: lab.slug, labVersion: lab.version, driver: lab.driver, ramMb: labRamMb(lab) })).id;
       patch(startedAt, { recordId });
-      const environmentId = await runtime.create({ driver: lab.driver, networks: lab.networks, nodes: lab.nodes }, ({ node, phase }) => {
+      const environmentId = await runtime.create({ driver: lab.driver, networks: lab.networks, nodes: instance.nodes }, ({ node, phase }) => {
         patch(startedAt, (current) => ({ progress: { ...current.progress, [node]: phase } }));
       });
       // Cancelled while booting: the machines go as soon as they exist.
@@ -125,6 +133,18 @@ export async function startLab(lab: LabDefinition): Promise<void> {
   });
   booting = run.catch(() => undefined);
   await run;
+}
+
+export function showHint(missionId: string) {
+  if (session) patch(session.startedAt, (current) => ({ hints: { ...current.hints, [missionId]: (current.hints[missionId] ?? 0) + 1 } }));
+}
+
+export function revealSolution(missionId: string) {
+  if (session) patch(session.startedAt, (current) => ({ revealed: { ...current.revealed, [missionId]: true } }));
+}
+
+export function setTutorHistory(tutor: ChatMessage[]) {
+  if (session) patch(session.startedAt, { tutor });
 }
 
 export async function destroyLab(): Promise<void> {
@@ -216,6 +236,8 @@ export function finishLab(report: string): Promise<LabAttempt | null> {
     return labApi.saveAttempt({
       environmentId: current.recordId, labSlug: current.lab.slug, score: score(results, current.lab),
       results, report, startedAt: current.startedAt, finishedAt: new Date().toISOString(),
+      hintsUsed: Object.values(session?.hints ?? {}).reduce((sum, count) => sum + count, 0),
+      solutionsRevealed: Object.keys(session?.revealed ?? {}).length,
     });
   });
 }

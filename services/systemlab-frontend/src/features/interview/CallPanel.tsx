@@ -7,12 +7,12 @@ import { useMessages } from '../../lib/messages';
 import { formatDuration } from '../../lib/format';
 import { messages } from './messages';
 import type { InterviewRecord } from './records';
-import type { useInterviewCall } from './useInterviewCall';
+import type { useCall } from './useCall';
 
 const BARS = 24;
 
 /** The right side of the call: who is talking, the controls and the transcript. */
-export function CallPanel({ record, call, elapsed, onEnd }: { record: InterviewRecord; call: ReturnType<typeof useInterviewCall>; elapsed: number; onEnd: () => void }) {
+export function CallPanel({ record, call, elapsed, onEnd, board = true }: { record: Pick<InterviewRecord, 'turns' | 'minutes' | 'input' | 'locale'>; call: ReturnType<typeof useCall>; elapsed: number; onEnd: () => void; board?: boolean }) {
   const m = useMessages(messages);
   const [draft, setDraft] = useState('');
   const log = useRef<HTMLOListElement>(null);
@@ -57,7 +57,7 @@ export function CallPanel({ record, call, elapsed, onEnd }: { record: InterviewR
       )}
 
       <div className="call-controls">
-        <Button size="sm" disabled={!call.connected || phase === 'thinking' || phase === 'ringing'} onClick={() => call.submitText(showBoardText[record.locale])}><Eye size={14} />{m.showBoard}</Button>
+        {board && <Button size="sm" disabled={!call.connected || phase === 'thinking' || phase === 'ringing'} onClick={() => call.submitText(showBoardText[record.locale])}><Eye size={14} />{m.showBoard}</Button>}
         {canHear && <Button size="sm" onClick={() => call.setMuted(!state?.muted)} aria-pressed={state?.muted}>{state?.muted ? <MicOff size={14} /> : <Mic size={14} />}{state?.muted ? m.unmute : m.mute}</Button>}
         <Button size="sm" variant="chaos" onClick={onEnd}><PhoneOff size={14} />{m.end}</Button>
       </div>

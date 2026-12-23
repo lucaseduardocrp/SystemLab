@@ -5,15 +5,13 @@ import { useI18n } from '../../i18n';
 import { Markdown } from '../../lib/markdown';
 import { useMessages } from '../../lib/messages';
 import { messages } from './messages';
-import { validateMission, type LabSession } from './store';
+import { revealSolution, showHint, validateMission, type LabSession } from './store';
 
 export function MissionsPanel({ session }: { session: LabSession }) {
   const m = useMessages(messages);
   const { locale } = useI18n();
-  const { lab, completed, results } = session;
+  const { lab, completed, results, hints, revealed } = session;
   const [open, setOpen] = useState<string | null>(lab.missions[0]?.id ?? null);
-  const [hints, setHints] = useState<Record<string, number>>({});
-  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [checking, setChecking] = useState<string | null>(null);
 
   if (!lab.missions.length) return <div className="side-scroll"><p className="muted small">{m.missionsFree}</p></div>;
@@ -36,7 +34,7 @@ export function MissionsPanel({ session }: { session: LabSession }) {
                 <Markdown source={mission.instructions[locale]} />
                 {mission.hints.slice(0, shown).map((hint, position) => <div key={position} className="lab-hint"><Markdown source={hint[locale]} /></div>)}
                 {shown < mission.hints.length && (
-                  <button type="button" className="link-button" onClick={() => setHints({ ...hints, [mission.id]: shown + 1 })}><Lightbulb size={13} />{m.hint(shown + 1, mission.hints.length)}</button>
+                  <button type="button" className="link-button" onClick={() => showHint(mission.id)}><Lightbulb size={13} />{m.hint(shown + 1, mission.hints.length)}</button>
                 )}
                 {mission.solution.length > 0 && (revealed[mission.id] ? (
                   <div className="lab-hint lab-solution">
@@ -44,7 +42,7 @@ export function MissionsPanel({ session }: { session: LabSession }) {
                     {mission.solution.map((step, position) => <pre key={position}><code>{step.node}:~# {step.run}</code></pre>)}
                   </div>
                 ) : shown >= mission.hints.length && (
-                  <button type="button" className="link-button" onClick={() => setRevealed({ ...revealed, [mission.id]: true })}><Eye size={13} />{m.showSolution}</button>
+                  <button type="button" className="link-button" onClick={() => revealSolution(mission.id)}><Eye size={13} />{m.showSolution}</button>
                 ))}
                 <ul className="lab-checks">
                   {mission.checks.map((check) => {

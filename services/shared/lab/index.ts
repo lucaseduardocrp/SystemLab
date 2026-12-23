@@ -19,16 +19,25 @@ import { networkSiteToSiteVpn } from './labs/network-site-to-site-vpn';
 import { networkVlsm } from './labs/network-vlsm';
 import { offensiveRecon } from './labs/offensive-recon';
 import { redVsBlue } from './labs/red-vs-blue';
+import { webAppExploit } from './labs/web-app-exploit';
+import { linuxPrivesc } from './labs/linux-privesc';
+import { pcapForensics } from './labs/pcap-forensics';
+import { passwordCracking } from './labs/password-cracking';
+import { tlsMitm } from './labs/tls-mitm';
+import { incidentTimeline } from './labs/incident-timeline';
+import { detectionEngineering } from './labs/detection-engineering';
 import type { LabDefinition } from './types';
 
 export * from './engine';
 export * from './paths';
 export * from './runtime';
 export * from './types';
+export * from './variation';
 
 export const labs: LabDefinition[] = [
   firstNetwork, linuxUsers, linuxServices, networkVlsm, networkRouting, networkNat, networkSegmentation, networkDmz,
   devsecopsSecrets, offensiveRecon, defensiveIncident, redVsBlue, cloudEmulated,
+  webAppExploit, linuxPrivesc, passwordCracking, pcapForensics, incidentTimeline, detectionEngineering, tlsMitm,
   // Need the on-demand QEMU driver.
   dockerImages, kubernetesBasics, activeDirectory, networkDnsDhcp, networkSiteToSiteVpn, kubernetesNetwork, kubernetesMultiNode, kubernetesMultiCluster,
 ];

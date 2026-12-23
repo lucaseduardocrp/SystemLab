@@ -1,7 +1,7 @@
 // The running lab: missions on the left, one terminal per machine in the middle, topology and capture on the right.
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Flag, History, Network, Radio, RotateCcw, Server, SquareTerminal, Trash2 } from 'lucide-react';
+import { ArrowLeft, Flag, GraduationCap, History, Network, Radio, RotateCcw, Server, SquareTerminal, Trash2 } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import { Tabs } from '../../components/Tabs';
 import { Button, Spinner } from '../../components/ui';
@@ -16,8 +16,9 @@ import { MissionsPanel } from './MissionsPanel';
 import { CapturePanel, MachinesPanel, TopologyPanel } from './SidePanels';
 import { destroyLab, restoreLab, runtime, type LabSession } from './store';
 import { mountTerminal, retintTerminals } from './terminals';
+import { TutorPanel } from './TutorPanel';
 
-type Side = 'topology' | 'capture' | 'machines';
+type Side = 'topology' | 'capture' | 'machines' | 'tutor';
 type Dialog = 'leave' | 'destroy' | 'reset-baseline' | 'reset-mission' | 'finish' | null;
 
 function TerminalPane({ environmentId, node }: { environmentId: string; node: string }) {
@@ -93,8 +94,9 @@ export function LabRoom({ session }: { session: LabSession }) {
             { id: 'topology', label: m.topology, icon: <Network size={13} /> },
             { id: 'capture', label: m.capture, icon: <Radio size={13} /> },
             { id: 'machines', label: m.info, icon: <Server size={13} /> },
+            { id: 'tutor', label: 'Tutor', icon: <GraduationCap size={13} /> },
           ]} />
-          {side === 'topology' ? <TopologyPanel session={session} onSelectNode={setNode} /> : side === 'capture' ? <CapturePanel /> : <MachinesPanel session={session} />}
+          {side === 'topology' ? <TopologyPanel session={session} onSelectNode={setNode} /> : side === 'capture' ? <CapturePanel /> : side === 'tutor' ? <TutorPanel session={session} node={node} /> : <MachinesPanel session={session} />}
           <PanelResizer panel={right} edge="left" label={m.resizeSide} />
         </aside>
       </div>

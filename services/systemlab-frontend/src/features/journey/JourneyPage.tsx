@@ -3,11 +3,16 @@ import { Link } from 'react-router-dom';
 import { Flame, History, Map as MapIcon, Settings2, Timer, TrendingUp, Trophy } from 'lucide-react';
 import { nextBadge } from '@shared/journey/badges';
 import { nodeXp } from '@shared/journey/rules';
-import { goalDef } from '@shared/journey/goals';
+import { goalDef, TRANSITION_GOAL } from '@shared/journey/goals';
 import type { Locale } from '@shared/i18n/locale';
 import { ErrorState, PageLoading } from '../../components/ui';
 import { useI18n } from '../../i18n';
 import { useMessages } from '../../lib/messages';
+import { useAsync } from '../../lib/useAsync';
+import { messages as careerMessages } from '../career/messages';
+import { buildPlan } from '../career/plan';
+import { loadTransition } from '../career/records';
+import { NextSteps } from '../study/NextSteps';
 import { useJourney } from './JourneyProvider';
 import { HistoryTab, ProgressTab } from './ProgressTabs';
 import { TrailMap, trailItems, kindColors, kindIcons } from './TrailMap';
@@ -25,7 +30,11 @@ export function JourneyPage() {
   const [tab, setTab] = useState<Tab>('trail');
 
   const goalsKey = state?.profile.goals.join(',') ?? '';
-  const planned = useMemo(() => buildTrail(goalsKey ? goalsKey.split(',') : []), [goalsKey]);
+  const hasTransition = goalsKey.split(',').includes(TRANSITION_GOAL);
+  const transition = useAsync(async () => (hasTransition ? loadTransition() : null), [hasTransition]);
+  const steps = useMemo(() => (transition.data ? buildPlan(transition.data, transition.data.baseline).phases.flatMap((phase) => phase.steps.map((step) => step.node)) : []), [transition.data]);
+  const planned = useMemo(() => buildTrail(goalsKey ? goalsKey.split(',') : [], steps), [goalsKey, steps]);
+  const titleOf = (id: string) => (id === TRANSITION_GOAL ? careerMessages[locale].goalTitle : goalDef(id)?.title[locale]);
   const earned = useMemo(() => new Set(state?.badges.map((badge) => badge.code)), [state?.badges]);
 
   if (!state) return <div className="container page">{error ? <ErrorState message={error} /> : <PageLoading />}</div>;
@@ -40,7 +49,7 @@ export function JourneyPage() {
   const goalMinutes = Math.round(today.goalSeconds / 60);
   const left = Math.max(0, goalMinutes - minutes);
   const dayBadge = nextBadge('days', state.stats.days);
-  const recommendations = recommend(trail, progressOf, state.profile.goals, left);
+  const recommendations = recommend(trail, progressOf, state.profile.goals, left, steps);
 
   const tabs: { id: Tab; label: string; icon: typeof MapIcon }[] = [{ id: 'trail', label: m.tabs.trail, icon: MapIcon }, { id: 'progress', label: m.tabs.progress, icon: TrendingUp }, { id: 'history', label: m.tabs.history, icon: History }];
 
@@ -89,6 +98,8 @@ export function JourneyPage() {
 
       {tab === 'trail' && (
         <>
+          {hasTransition && <Link to="/journey/transition" className="btn btn-primary btn-sm" data-testid="open-transition">{careerMessages[locale].title}</Link>}
+          <NextSteps />
           {trail.length === 0 && <p className="muted">{m.trailEmpty}</p>}
           {recommendations.length > 0 && (
             <section aria-label={m.recommended}>
@@ -109,7 +120,7 @@ export function JourneyPage() {
           )}
           {trail.length > 0 && (
             <>
-              <h2 className="section-title">{state.profile.goals.map((id) => goalDef(id)?.title[locale]).filter(Boolean).join(' · ')} <span className="mono-dim">{m.progressOf(finished, trail.length)}</span></h2>
+              <h2 className="section-title">{state.profile.goals.map(titleOf).filter(Boolean).join(' · ')} <span className="mono-dim">{m.progressOf(finished, trail.length)}</span></h2>
               {finished === trail.length && <p className="muted">{m.trailDone}</p>}
               <TrailMap items={items} />
             </>
@@ -126,11 +137,15 @@ type Copy = (typeof messages)['pt-BR'];
 type Reason = (copy: Copy, locale: Locale) => string;
 
 /** Up to three suggestions: what was started, the next step of each goal, and something short if little time is left today. */
-function recommend(trail: TrailNode[], progress: (node: TrailNode) => number, goals: string[], minutesLeft: number): { node: TrailNode; reason: Reason }[] {
+function recommend(trail: TrailNode[], progress: (node: TrailNode) => number, goals: string[], minutesLeft: number, transition: TrailNode[]): { node: TrailNode; reason: Reason }[] {
   const picks: { node: TrailNode; reason: Reason }[] = [];
   const add = (node: TrailNode | undefined, reason: Reason) => { if (node && picks.length < 3 && !picks.some((pick) => pick.node.id === node.id)) picks.push({ node, reason }); };
   add(trail.find((node) => progress(node) > 0 && progress(node) < 1), (copy) => copy.recReasons.inProgress);
   for (const goal of goals) {
+    if (goal === TRANSITION_GOAL) {
+      add(transition.find((node) => progress(node) < 1), (copy, locale) => copy.recReasons.next(careerMessages[locale].goalTitle));
+      continue;
+    }
     const category = goalDef(goal)?.categories;
     add(trail.find((node) => progress(node) < 1 && category?.includes(node.category)), (copy, locale) => copy.recReasons.next(goalDef(goal)?.title[locale] ?? goal));
   }

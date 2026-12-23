@@ -5,6 +5,7 @@ import { Button } from '../../components/ui';
 import { useI18n } from '../../i18n';
 import { Markdown } from '../../lib/markdown';
 import { useMessages } from '../../lib/messages';
+import { recordAnswers } from '../study/records';
 import { messages } from './messages';
 import { shuffled } from './progress';
 
@@ -29,6 +30,7 @@ export function Quiz({ questions, exam = false, onFinish }: QuizProps) {
   function answer(id: string, option: number) {
     const given = { ...answers, [id]: option };
     setAnswers(given);
+    if (!exam) recordAnswers([{ questionId: id, correct: option === 0 }]);
     if (!exam && Object.keys(given).length === questions.length) onFinish(scoreOf(given));
   }
 
@@ -73,7 +75,7 @@ export function Quiz({ questions, exam = false, onFinish }: QuizProps) {
       <div className="quiz-footer">
         {exam && !submitted && (
           <>
-            <Button variant="primary" disabled={missing > 0} onClick={() => { setSubmitted(true); onFinish(score); }}>{m.submitTest}</Button>
+            <Button variant="primary" disabled={missing > 0} onClick={() => { setSubmitted(true); recordAnswers(questions.map((question) => ({ questionId: question.id, correct: answers[question.id] === 0 }))); onFinish(score); }}>{m.submitTest}</Button>
             {missing > 0 && <span className="muted small">{m.unanswered(missing)}</span>}
           </>
         )}
