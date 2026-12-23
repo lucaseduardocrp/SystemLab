@@ -30,7 +30,7 @@ Below the subjects on the home page:
 
 - **Review**: questions missed in quizzes and exams come back after 1, 3, 7, 16 and 35 days.
 - **Placement test**: two questions per module, to find where to start.
-- **Real projects**: ten briefs to build in your own repository. You hand in a report (and text files), defend your decisions in a voice or text interview with the assistant model, and get a verdict per decision, strengths, improvements and an estimated level. The level comes from fixed rules over scored criteria; it is an estimate, not any company's levelling.
+- **Real projects**: choose the folder of a project of yours, or build one of ten briefs. The assistant model reads the code, interviews you about it by voice or text, and then shows strengths, weaknesses with the file and line, a verdict per decision and an estimated level. The folder is opened read-only; `.gitignore`, dependencies and credential files are skipped, and recognised secrets are hidden before anything is sent, which is a safety net and not a guarantee. A large project is read in part, and the page says how much. The level comes from fixed rules over scored criteria; it is an estimate, not any company's levelling.
 - **Campaigns**: one incident told through several labs, ending in a report for the board.
 - **Mock exams**: timed tests per certification, graded by domain. Original study material.
 - **Portfolio**: passed labs, reports, exams and skills as Markdown. A record of practice, not a certification.

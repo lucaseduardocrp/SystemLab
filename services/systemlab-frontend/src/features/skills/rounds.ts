@@ -11,7 +11,7 @@ import { dsaRecords, type DsaProgress } from '../dsa/progress';
 import { trackModule } from '@shared/tracks';
 import { trackRecords, type TrackProgress } from '../tracks/progress';
 import { interviewRecords, type InterviewRecord } from '../interview/records';
-import { challengeRecords, type ChallengeRecord } from '../challenges/records';
+import { challengeRecords, runTitle, type ChallengeRecord } from '../challenges/records';
 import { labApi } from '../lab/api';
 import { diagnosticRecords, type DiagnosticRecord } from '../study/records';
 import { projectRecords, type ProjectRound } from '../projects/records';
@@ -68,7 +68,7 @@ function challengeRounds(run: ChallengeRecord, locale: Locale): SkillRound[] {
   const challenge = realChallenge(run.challengeId);
   if (!challenge || !run.assessment) return [];
   const { score, dimensions } = run.assessment;
-  return [{ at: run.finishedAt ?? run.startedAt, source: 'project', title: challenge.title[locale], scores: [...challenge.skills.map((id) => ({ id, score })), { id: 'explaining', score: dimensions.communication.score * 25 }] }];
+  return [{ at: run.finishedAt ?? run.startedAt, source: 'project', title: runTitle(run, locale), scores: [...challenge.skills.map((id) => ({ id, score })), { id: 'explaining', score: dimensions.communication.score * 25 }] }];
 }
 
 export function skillRounds(history: { interviews: InterviewRecord[]; projects: ProjectRound[]; dsa: DsaProgress[]; tracks?: TrackProgress[]; labs?: LabAttempt[]; diagnostics?: DiagnosticRecord[]; challenges?: ChallengeRecord[] }, locale: Locale): SkillRound[] {

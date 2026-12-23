@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { realChallenge } from '@shared/challenges';
 import { computeSkills } from '@shared/interview/compute';
 import { campaigns } from '@shared/study/campaigns';
 import { useAuth } from '../../auth/AuthProvider';
@@ -8,7 +7,7 @@ import { useI18n } from '../../i18n';
 import { useMessages } from '../../lib/messages';
 import { useAsync } from '../../lib/useAsync';
 import { messages as challengeMessages } from '../challenges/messages';
-import { challengeRecords } from '../challenges/records';
+import { challengeRecords, runTitle } from '../challenges/records';
 import { labApi } from '../lab/api';
 import { loadSkillRounds } from '../skills/rounds';
 import { portfolioMarkdown } from './logic';
@@ -23,7 +22,7 @@ export function PortfolioPage() {
   const [copied, setCopied] = useState(false);
   const text = useAsync(async () => {
     const [attempts, rounds, exams, reports, runs] = await Promise.all([labApi.listAttempts(), loadSkillRounds(locale), examRecords.list(), campaignRecords.list(), challengeRecords.list()]);
-    const projects = runs.filter((run) => run.assessment).map((run) => ({ title: realChallenge(run.challengeId)?.title[locale] ?? run.challengeId, level: challengeMessages[locale].levels[run.assessment!.level], summary: run.report.sections.summary ?? '', at: run.finishedAt ?? run.startedAt }));
+    const projects = runs.filter((run) => run.assessment).map((run) => ({ title: runTitle(run, locale), level: challengeMessages[locale].levels[run.assessment!.level], summary: run.analysis?.overview ?? '', at: run.finishedAt ?? run.startedAt }));
     const campaignReports = reports.map((item) => ({ title: campaigns.find((campaign) => campaign.id === item.id)?.title[locale] ?? item.id, report: item.report, at: item.at }));
     return portfolioMarkdown({ attempts, states: computeSkills(rounds), exams, campaignReports, projects }, locale, user.name ?? user.login);
   }, [locale]);

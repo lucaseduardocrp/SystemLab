@@ -1,6 +1,6 @@
 import type { Localized } from '../i18n/locale';
 
-/** Real projects built outside the app, handed in as a report and defended in an interview. */
+/** Real projects built outside the app, read from their folder and defended in an interview. */
 export interface RealChallenge {
   id: string;
   /** The subject (category id) it belongs to. */
@@ -21,9 +21,36 @@ export interface RealChallenge {
   seniorSignals: string[];
 }
 
-export const reportSections = ['summary', 'architecture', 'decisions', 'security', 'testing', 'operations', 'retrospective', 'links'] as const;
-export type ReportSection = (typeof reportSections)[number];
-/** Without these there is nothing to defend. */
-export const requiredSections: ReportSection[] = ['summary', 'architecture', 'decisions'];
-export interface ChallengeFile { name: string; content: string }
-export interface ChallengeReport { sections: Partial<Record<ReportSection, string>>; files: ChallengeFile[] }
+export interface ProjectFile { path: string; content: string }
+
+/** What was read from the project folder. Frozen, so the interview and the result talk about the same code. */
+export interface ProjectSnapshot {
+  name: string;
+  readAt: string;
+  /** Every path found, up to a limit, including the files that were not read. */
+  tree: string[];
+  totalFiles: number;
+  /** The files given to the model, with secrets hidden. */
+  files: ProjectFile[];
+  /** Files that look like credentials and are not ignored by git: never read, only named. */
+  sensitive: string[];
+  /** Local commits, "date message", without authors. */
+  history: string[];
+}
+
+export type Severity = 'high' | 'medium' | 'low';
+export type RequirementStatus = 'met' | 'partial' | 'missing' | 'unclear';
+
+/** The model's reading of the code. `evidence` is "path" or "path:line", or empty when it could not be confirmed. */
+export interface ProjectAnalysis {
+  overview: string;
+  architecture: string;
+  stack: string[];
+  /** Size and difficulty, used as the level ceiling when the project does not come from a brief. */
+  scope: RealChallenge['tier'];
+  decisions: { decision: string; evidence: string }[];
+  strengths: { point: string; evidence: string }[];
+  weaknesses: { point: string; evidence: string; severity: Severity; fix: string }[];
+  requirements: { requirement: string; status: RequirementStatus; evidence: string }[];
+  questions: string[];
+}

@@ -154,4 +154,14 @@ export const realChallenges: RealChallenge[] = [
   },
 ];
 
-export const realChallenge = (id: string): RealChallenge | undefined => realChallenges.find((item) => item.id === id);
+/** Any project the learner already has. Not in the list: it has no brief, and its level ceiling comes from the analysis. */
+export const ownProject: RealChallenge = {
+  id: 'own-project', category: 'architecture', roles: [], tier: 2, hours: 0, skills: [],
+  title: t('Um projeto seu', 'A project of yours'),
+  summary: t('Escolha a pasta de qualquer projeto que você fez. A IA lê o código e entrevista você sobre ele.', 'Choose the folder of any project you made. The AI reads the code and interviews you about it.'),
+  context: t('Um projeto que você já tem, sem desafio definido. A IA descobre pelo código o que ele faz e pergunta o porquê das suas decisões.', 'A project you already have, without a set brief. The AI works out from the code what it does and asks why you decided what you did.'),
+  requirements: [], constraints: [], deliverables: [],
+  seniorSignals: ['Can state who the project is for and what was deliberately left out', 'Compares the choices with real alternatives and their cost', 'Knows how it fails, how it is attacked and how that is tested', 'Says what should change if usage or the team grew ten times', 'Names the weakest part of the code without being led to it'],
+};
+
+export const realChallenge = (id: string): RealChallenge | undefined => (id === ownProject.id ? ownProject : realChallenges.find((item) => item.id === id));

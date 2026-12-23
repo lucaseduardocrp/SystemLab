@@ -1,7 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Play, Trash2 } from 'lucide-react';
-import { realChallenge, realChallenges } from '@shared/challenges';
+import { ownProject, realChallenge, realChallenges } from '@shared/challenges';
 import type { Localized } from '@shared/i18n/locale';
 import { Button, buttonClass, ErrorState, PageLoading } from '../../components/ui';
 import { useI18n } from '../../i18n';
@@ -10,7 +10,7 @@ import { useMessages } from '../../lib/messages';
 import { useAsync } from '../../lib/useAsync';
 import { StudyPage } from '../study/StudyPage';
 import { messages } from './messages';
-import { challengeRecords, createChallengeRun, type ChallengeRecord } from './records';
+import { challengeRecords, createChallengeRun, runTitle, type ChallengeRecord } from './records';
 
 const statusOf = (run: ChallengeRecord) => (run.assessment ? 'done' : run.finishedAt ? 'ended' : run.submittedAt ? 'defending' : 'writing');
 
@@ -20,6 +20,12 @@ export function ChallengesPage() {
   const runs = useAsync(() => challengeRecords.list(), []);
   return (
     <StudyPage title={m.title} lead={m.lead}>
+      <Link to={`/challenges/${ownProject.id}`} className="panel card-link challenge-own" data-testid="challenge-own-project">
+        <header><h3>{ownProject.title[locale]}</h3></header>
+        <p className="muted small">{ownProject.summary[locale]}</p>
+        <footer><span className="card-state">{m.chooseProject}<ArrowRight size={13} /></span></footer>
+      </Link>
+      <h2 className="section-title">{m.briefs}</h2>
       <div className="card-grid">
         {realChallenges.map((item) => (
           <Link key={item.id} to={`/challenges/${item.id}`} className="panel card-link" data-testid={`challenge-${item.id}`}>
@@ -34,7 +40,7 @@ export function ChallengesPage() {
         <ul className="history-list">
           {runs.data.map((run) => (
             <li key={run.id} className="panel">
-              <strong>{realChallenge(run.challengeId)?.title[locale] ?? run.challengeId}</strong>
+              <strong>{runTitle(run, locale)}</strong>
               <span className="mono-dim">{relativeTime(run.startedAt)}</span>
               <span className="history-score">{run.assessment ? m.levels[run.assessment.level] : m.status[statusOf(run)]}</span>
               <Link to={`/challenges/runs/${run.id}`} className={buttonClass({ size: 'sm' })}>{run.assessment ? m.result : m.resume}</Link>
@@ -54,16 +60,17 @@ export function ChallengeBriefPage() {
   const [error, setError] = useState<string | null>(null);
   const challenge = realChallenge(useParams().challengeId ?? '');
   if (!challenge) return <div className="container page"><ErrorState message={m.notFound} /><Link to="/challenges">{m.back}</Link></div>;
-  const block = (title: string, items: Localized[]) => <section className="panel"><h2 className="panel-title">{title}</h2><ul>{items.map((item) => <li key={item.en}>{item[locale]}</li>)}</ul></section>;
+  const block = (title: string, items: Localized[]) => items.length > 0 && <section className="panel"><h2 className="panel-title">{title}</h2><ul>{items.map((item) => <li key={item.en}>{item[locale]}</li>)}</ul></section>;
   const start = () => createChallengeRun(challenge.id, locale).then((run) => navigate(`/challenges/runs/${run.id}`), (reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
   return (
     <div className="container page">
       <Link to="/challenges" className="back-link"><ArrowLeft size={14} />{m.back}</Link>
       <header className="page-header">
-        <p className="eyebrow">{m.tiers[challenge.tier]} · {m.hours(challenge.hours)}</p>
+        {challenge.hours > 0 && <p className="eyebrow">{m.tiers[challenge.tier]} · {m.hours(challenge.hours)}</p>}
         <h1>{challenge.title[locale]}</h1>
         <p className="hero-lead">{challenge.context[locale]}</p>
-        <Button variant="primary" onClick={() => void start()}><Play size={15} />{m.start}</Button>
+        <p className="muted">{m.how}</p>
+        <Button variant="primary" onClick={() => void start()}><Play size={15} />{challenge.id === ownProject.id ? m.chooseProject : m.start}</Button>
         {error && <p className="form-error" role="alert">{error}</p>}
       </header>
       <div className="two-col">{block(m.requirements, challenge.requirements)}{block(m.constraints, challenge.constraints)}{block(m.deliverables, challenge.deliverables)}</div>
