@@ -1,5 +1,6 @@
 // Turns the stored practice history into rounds that score skills.
 
+import { realChallenge } from '@shared/challenges';
 import { dsaProblem } from '@shared/dsa';
 import { getLab } from '@shared/lab';
 import type { LabAttempt } from '@shared/lab/types';
@@ -10,7 +11,9 @@ import { dsaRecords, type DsaProgress } from '../dsa/progress';
 import { trackModule } from '@shared/tracks';
 import { trackRecords, type TrackProgress } from '../tracks/progress';
 import { interviewRecords, type InterviewRecord } from '../interview/records';
+import { challengeRecords, type ChallengeRecord } from '../challenges/records';
 import { labApi } from '../lab/api';
+import { diagnosticRecords, type DiagnosticRecord } from '../study/records';
 import { projectRecords, type ProjectRound } from '../projects/records';
 
 const criterionSkill: Record<ProjectCriterion, string> = { correctness: 'correctness', verification: 'verification', understanding: 'explaining', driving: 'ai-driving', quality: 'code-quality' };
@@ -47,14 +50,28 @@ function trackRounds(progress: TrackProgress, locale: Locale): SkillRound[] {
   return [...exams, ...challenges];
 }
 
+/** Each hint costs a little and a revealed solution a lot, down to 30: it was still practice. */
+export function labSkillScore({ score, hintsUsed = 0, solutionsRevealed = 0 }: LabAttempt): number {
+  return Math.min(score, Math.max(30, score - hintsUsed * 5 - solutionsRevealed * 20));
+}
+
 /** A finished lab is one round of each skill it declares, with the score of its checks. */
 function labRounds(attempt: LabAttempt, locale: Locale): SkillRound[] {
   const lab = getLab(attempt.labSlug);
   if (!lab) return [];
-  return [{ at: attempt.finishedAt, source: 'lab', title: lab.title[locale], scores: lab.skills.map((id) => ({ id, score: attempt.score })) }];
+  const score = labSkillScore(attempt);
+  return [{ at: attempt.finishedAt, source: 'lab', title: lab.title[locale], scores: lab.skills.map((id) => ({ id, score })) }];
 }
 
-export function skillRounds(history: { interviews: InterviewRecord[]; projects: ProjectRound[]; dsa: DsaProgress[]; tracks?: TrackProgress[]; labs?: LabAttempt[] }, locale: Locale): SkillRound[] {
+/** A defended project is evidence for its skills, and for explaining. 100 is the senior bar. */
+function challengeRounds(run: ChallengeRecord, locale: Locale): SkillRound[] {
+  const challenge = realChallenge(run.challengeId);
+  if (!challenge || !run.assessment) return [];
+  const { score, dimensions } = run.assessment;
+  return [{ at: run.finishedAt ?? run.startedAt, source: 'project', title: challenge.title[locale], scores: [...challenge.skills.map((id) => ({ id, score })), { id: 'explaining', score: dimensions.communication.score * 25 }] }];
+}
+
+export function skillRounds(history: { interviews: InterviewRecord[]; projects: ProjectRound[]; dsa: DsaProgress[]; tracks?: TrackProgress[]; labs?: LabAttempt[]; diagnostics?: DiagnosticRecord[]; challenges?: ChallengeRecord[] }, locale: Locale): SkillRound[] {
   const interviews = history.interviews.flatMap((record): SkillRound[] => record.report
     ? [{ at: record.finishedAt ?? record.startedAt, source: 'interview', title: record.problem.title, scores: record.report.skills }]
     : []);
@@ -71,10 +88,13 @@ export function skillRounds(history: { interviews: InterviewRecord[]; projects: 
     return [{ at: progress.submissions.at(-1)!.at, source: 'dsa', title: problem.title[locale], scores: [{ id: topicSkill(problem.topics), score }] }];
   });
   const labs = (history.labs ?? []).flatMap((attempt) => labRounds(attempt, locale));
-  return [...interviews, ...projects, ...algorithms, ...(history.tracks ?? []).flatMap((progress) => trackRounds(progress, locale)), ...labs];
+  const diagnostics = (history.diagnostics ?? []).flatMap((record) => Object.entries(record.scores).map(([id, score]): SkillRound => (
+    { at: record.at, source: 'track', title: trackModule(id)?.title[locale] ?? id, scores: [{ id, score }] }
+  )));
+  return [...interviews, ...projects, ...algorithms, ...(history.tracks ?? []).flatMap((progress) => trackRounds(progress, locale)), ...labs, ...diagnostics, ...(history.challenges ?? []).flatMap((run) => challengeRounds(run, locale))];
 }
 
 export async function loadSkillRounds(locale: Locale): Promise<SkillRound[]> {
-  const [interviews, projects, dsa, tracks, labs] = await Promise.all([interviewRecords.list(), projectRecords.list(), dsaRecords.list(), trackRecords.list(), labApi.listAttempts()]);
-  return skillRounds({ interviews, projects, dsa, tracks, labs }, locale);
+  const [interviews, projects, dsa, tracks, labs, diagnostics, challenges] = await Promise.all([interviewRecords.list(), projectRecords.list(), dsaRecords.list(), trackRecords.list(), labApi.listAttempts(), diagnosticRecords.list(), challengeRecords.list()]);
+  return skillRounds({ interviews, projects, dsa, tracks, labs, diagnostics, challenges }, locale);
 }

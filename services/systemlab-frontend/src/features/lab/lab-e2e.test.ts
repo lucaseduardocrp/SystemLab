@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { labs, runChecks, score, type CheckResult, type LabRuntime } from '@shared/lab';
+import { instantiate, labs, runChecks, score, type CheckResult, type LabRuntime } from '@shared/lab';
 import { createWasmRuntime } from './runtime';
 
 const image = fileURLToPath(new URL('../../../../systemlab-desktop/lab-image/', import.meta.url));
@@ -22,8 +22,12 @@ describe.skipIf(!existsSync(`${image}initramfs.gz`))('labs on real machines', ()
   let id = '';
   afterEach(async () => { if (id) await runtime.destroy(id); id = ''; }, 60_000);
 
-  for (const lab of labs.filter((item) => item.driver === 'wasm' && (!only || item.slug === only))) {
-    it(`${lab.slug}: checks fail untouched and pass once solved`, async () => {
+  // A lab that varies also runs as one of its other variants.
+  const variants = labs.filter((item) => item.driver === 'wasm' && (!only || item.slug === only))
+    .flatMap((item) => (item.vary ? [{ lab: item, name: item.slug }, { lab: instantiate(item, 'e2e'), name: `${item.slug} (variant)` }] : [{ lab: item, name: item.slug }]));
+
+  for (const { lab, name } of variants) {
+    it(`${name}: checks fail untouched and pass once solved`, async () => {
       runtime = createWasmRuntime(assets);
       id = await runtime.create({ networks: lab.networks, nodes: lab.nodes });
       const checks = lab.missions.flatMap((mission) => mission.checks);

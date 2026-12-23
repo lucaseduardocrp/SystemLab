@@ -1,0 +1,13 @@
+.career-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-14); margin-top: var(--space-14); }
+.career-fields label { display: grid; gap: var(--space-6); font-size: var(--font-size-md); }
+.career-fields p { grid-column: 1 / -1; margin: 0; }
+.career-skills { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-8); }
+.career-skills li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 80px; gap: var(--space-12); align-items: center; font-size: var(--font-size-md); }
+.career-steps { list-style: none; margin: 0 0 var(--space-20); padding: 0; display: grid; gap: var(--space-8); }
+.career-steps a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-12); align-items: center; padding: var(--space-12) var(--space-16); color: var(--text); }
+.career-steps small { display: block; color: var(--text-muted); }
+.career-steps .done { opacity: var(--opacity-muted); }
+.career-steps .current { border-color: var(--accent); }
+.career-pace { display: flex; flex-wrap: wrap; gap: var(--space-16); }
+.career-pace .current { color: var(--accent-fg-strong); }
+.career-coach textarea { width: 100%; }

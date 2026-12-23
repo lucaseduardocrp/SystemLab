@@ -1,0 +1,12 @@
+.challenge-report label { display: grid; gap: var(--space-4); margin-bottom: var(--space-16); font-weight: var(--font-weight-semibold); }
+.challenge-report label small { color: var(--text-muted); font-weight: var(--font-weight-regular); }
+.challenge-report textarea { width: 100%; }
+.challenge-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.challenge-room { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 460px); gap: var(--space-16); align-items: start; }
+.challenge-room .call { height: 75vh; }
+.challenge-decisions { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-12); }
+.challenge-decisions p { margin: var(--space-4) 0 0; }
+.verdict-right { color: var(--pass-fg); }
+.verdict-debatable { color: var(--borderline-fg); }
+.verdict-wrong { color: var(--fail-fg); }
+@media (max-width: 1000px) { .challenge-room { grid-template-columns: minmax(0, 1fr); } }

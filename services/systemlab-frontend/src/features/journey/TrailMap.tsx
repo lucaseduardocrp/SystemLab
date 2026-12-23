@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Boxes, Braces, Check, ChevronLeft, ChevronRight, Crosshair, FlaskConical, GraduationCap, Medal, Rocket, type LucideIcon } from 'lucide-react';
+import { Briefcase, Boxes, Braces, Check, ChevronLeft, ChevronRight, Crosshair, FlaskConical, GraduationCap, Medal, Rocket, type LucideIcon } from 'lucide-react';
 import { BADGES } from '@shared/journey/badges';
 import { nodeXp, type NodeKind } from '@shared/journey/rules';
 import { useI18n } from '../../i18n';
@@ -8,9 +8,9 @@ import { useMessages } from '../../lib/messages';
 import { messages } from './messages';
 import type { TrailNode } from './nodes';
 
-export const kindIcons: Record<NodeKind, LucideIcon> = { track: GraduationCap, lab: FlaskConical, project: Rocket, design: Boxes, dsa: Braces };
+export const kindIcons: Record<NodeKind, LucideIcon> = { track: GraduationCap, lab: FlaskConical, project: Rocket, design: Boxes, dsa: Braces, challenge: Briefcase };
 /** Each kind of content has its own colour (a design token), used on the trail and in the cards. */
-export const kindColors: Record<NodeKind, string> = { track: 'var(--accent)', lab: 'var(--teal)', project: 'var(--sky)', design: 'var(--rose)', dsa: 'var(--caution)' };
+export const kindColors: Record<NodeKind, string> = { track: 'var(--accent)', lab: 'var(--teal)', project: 'var(--sky)', design: 'var(--rose)', dsa: 'var(--caution)', challenge: 'var(--pass-fg)' };
 
 // The path runs left to right: a step every STEP px, rising and falling around the middle line.
 const HEIGHT = 460;

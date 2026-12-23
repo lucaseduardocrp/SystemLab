@@ -8,9 +8,9 @@ export const DEFAULT_GOAL_MINUTES = 30;
 export const isValidGoalMinutes = (minutes: number): boolean => (GOAL_MINUTES_OPTIONS as readonly number[]).includes(minutes);
 
 /** What finishing a piece of content is worth. A harder one (tier 1 or 2) adds a bonus. */
-export type NodeKind = 'track' | 'lab' | 'project' | 'design' | 'dsa';
-export const NODE_KINDS: readonly NodeKind[] = ['track', 'lab', 'project', 'design', 'dsa'];
-export const NODE_XP: Record<NodeKind, number> = { track: 120, lab: 100, project: 90, design: 80, dsa: 40 };
+export type NodeKind = 'track' | 'lab' | 'project' | 'design' | 'dsa' | 'challenge';
+export const NODE_KINDS: readonly NodeKind[] = ['track', 'lab', 'project', 'design', 'dsa', 'challenge'];
+export const NODE_XP: Record<NodeKind, number> = { track: 120, lab: 100, project: 90, design: 80, dsa: 40, challenge: 250 };
 export const TIER_BONUS_XP = 15;
 export const MAX_TIER = 2;
 export const nodeXp = (kind: NodeKind, tier = 0): number => NODE_XP[kind] + TIER_BONUS_XP * Math.max(0, Math.min(Math.trunc(tier), MAX_TIER));

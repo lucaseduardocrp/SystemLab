@@ -12,7 +12,7 @@ export const labPaths: LabPath[] = [
     id: 'devsecops-engineer',
     title: t('Engenheiro DevSecOps', 'DevSecOps Engineer'),
     summary: t('Redes, segmentação e segredos fora do código.', 'Networks, segmentation and secrets out of the code.'),
-    labs: ['build-your-first-network', 'linux-services-logs', 'network-segmentation', 'network-dmz', 'devsecops-secrets', 'emulated-cloud-security', 'docker-build-and-harden', 'kubernetes-first-cluster', 'kubernetes-network-policy-ingress', 'kubernetes-multi-node', 'kubernetes-multi-cluster'],
+    labs: ['build-your-first-network', 'linux-services-logs', 'network-segmentation', 'network-dmz', 'web-app-exploit', 'tls-mitm', 'devsecops-secrets', 'emulated-cloud-security', 'docker-build-and-harden', 'kubernetes-first-cluster', 'kubernetes-network-policy-ingress', 'kubernetes-multi-node', 'kubernetes-multi-cluster'],
   },
   {
     id: 'network-engineer',
@@ -24,12 +24,12 @@ export const labPaths: LabPath[] = [
     id: 'penetration-tester',
     title: t('Pentester', 'Penetration Tester'),
     summary: t('Reconhecimento, exploração autorizada e correção.', 'Reconnaissance, authorised exploitation and remediation.'),
-    labs: ['build-your-first-network', 'linux-users-permissions', 'offensive-recon', 'red-vs-blue'],
+    labs: ['build-your-first-network', 'linux-users-permissions', 'password-cracking', 'offensive-recon', 'web-app-exploit', 'linux-privesc', 'red-vs-blue'],
   },
   {
     id: 'soc-analyst',
     title: t('Analista de Cibersegurança', 'Cybersecurity Analyst'),
     summary: t('Ler logs, conter o ataque e registrar o incidente.', 'Read logs, contain the attack and record the incident.'),
-    labs: ['linux-services-logs', 'network-segmentation', 'defensive-incident', 'red-vs-blue'],
+    labs: ['linux-services-logs', 'network-segmentation', 'pcap-forensics', 'detection-engineering', 'incident-timeline', 'defensive-incident', 'tls-mitm', 'red-vs-blue'],
   },
 ];

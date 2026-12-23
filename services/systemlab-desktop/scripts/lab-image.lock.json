@@ -126,5 +126,21 @@
   "vgabios.bin": {
     "url": "https://raw.githubusercontent.com/copy/v86/master/bios/vgabios.bin",
     "sha256": "a4bc0d80cc3ca028c73dafa8fee396b8d054ce87ebd8abfbd31b06b437607880"
+  },
+  "apk:busybox-extras": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/busybox-extras-1.38.0-r13.apk",
+    "sha256": "e71bd11265cca6744efd15e33049b8a9b49a320b28fee515802224819bf2e72e"
+  },
+  "apk:sqlite": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/sqlite-3.54.1-r1.apk",
+    "sha256": "6246bee37e08d24b5eef412e81244b94379a7b1eb4556ee71b8c42a921fd90e2"
+  },
+  "apk:openssl": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/openssl-3.5.10-r0.apk",
+    "sha256": "b698e039ec78cb67c64a664d00c9e9cb3b6c58e0d7f80231b72ea0eef9065d75"
+  },
+  "apk:doas": {
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86/doas-6.8.2-r8.apk",
+    "sha256": "aece0752ff503a4e31d5423664e4f5915298319153b0f94bf78eb239b82bba54"
   }
 }

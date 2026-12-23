@@ -11,7 +11,7 @@ const RELEASE = 'v3.25';
 const MIRROR = `https://dl-cdn.alpinelinux.org/alpine/${RELEASE}`;
 const MINIROOTFS = `${MIRROR}/releases/x86/alpine-minirootfs-3.25.1-x86.tar.gz`;
 const BIOS = ['seabios.bin', 'vgabios.bin'].map((name) => ({ name, url: `https://raw.githubusercontent.com/copy/v86/master/bios/${name}` }));
-const PACKAGES = ['nftables', 'tcpdump', 'iproute2', 'openssh-server', 'openssh-client-default', 'openssh-keygen', 'nginx'];
+const PACKAGES = ['nftables', 'tcpdump', 'iproute2', 'openssh-server', 'openssh-client-default', 'openssh-keygen', 'nginx', 'busybox-extras', 'sqlite', 'openssl', 'doas'];
 // Taken from the kernel package without its dependencies (firmware and initramfs tooling are not used).
 const KERNEL = 'linux-virt';
 const MODULES = [/\/ne2k-pci\./, /\/8390\./, /\/net\/netfilter\//, /\/netfilter\/(nf|nft)_/, /\/net\/8021q\//, /\/af_packet\./];

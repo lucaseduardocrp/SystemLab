@@ -8,6 +8,7 @@ import { useI18n } from '../../i18n';
 import { relativeTime } from '../../lib/format';
 import { useMessages } from '../../lib/messages';
 import { useAsync } from '../../lib/useAsync';
+import { NextSteps } from '../study/NextSteps';
 import { messages } from './messages';
 import { loadSkillRounds } from './rounds';
 import { SkillsGraph } from './SkillsGraph';
@@ -85,6 +86,8 @@ export function SkillsPage() {
           </div>
         </section>
       )}
+
+      {!blank && <NextSteps />}
 
       <div className="skills-toolbar">
         <div className="segmented" role="group" aria-label={m.viewLabel}>

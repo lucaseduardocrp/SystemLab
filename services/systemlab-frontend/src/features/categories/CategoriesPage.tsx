@@ -4,6 +4,7 @@ import { ErrorState, PageLoading } from '../../components/ui';
 import { useI18n } from '../../i18n';
 import { useMessages } from '../../lib/messages';
 import { useAsync } from '../../lib/useAsync';
+import { StudyTools } from '../study/StudyPage';
 import { categories, categoryDsa, categoryLabs, type Category, type CategoryId, type ContentKind } from './catalog';
 import { messages } from './messages';
 import { categoryProgress, loadHistory } from './progress';
@@ -57,6 +58,7 @@ export function CategoriesPage() {
           })}
         </div>
       )}
+      <StudyTools />
     </div>
   );
 }

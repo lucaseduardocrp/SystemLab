@@ -31,6 +31,8 @@ export const newAttemptSchema = z.object({
   report: z.string().max(20_000),
   startedAt: time,
   finishedAt: time,
+  hintsUsed: z.number().int().min(0).max(1000).optional(),
+  solutionsRevealed: z.number().int().min(0).max(100).optional(),
 }).strict();
 
 export const auditSchema = z.object({

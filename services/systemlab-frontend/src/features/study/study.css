@@ -1,0 +1,5 @@
+.study-timer { position: sticky; top: 0; z-index: 2; display: flex; gap: var(--space-12); align-items: center; justify-content: space-between; }
+.study-domains { list-style: none; padding: 0; display: grid; gap: var(--space-8); }
+.study-domains li { display: grid; grid-template-columns: minmax(0, 1fr) 160px 56px; gap: var(--space-12); align-items: center; }
+.study-portfolio { white-space: pre-wrap; max-height: 60vh; overflow: auto; }
+.study-tools { margin-top: var(--space-24); }
